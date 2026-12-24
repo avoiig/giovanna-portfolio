@@ -66,24 +66,181 @@ const roomFrames = {
 };
 let activeRoom = 0;
 
+const musicTracks = [
+  { title: "Depois das duas", artist: "Adicione o artista", album: "MUSEU SONORO · 01", duration: 228, cover: "", note: "Jazz, soul e músicas que deixam a noite mais bonita.", symbol: "♪", bg: "#102f46", fg: "#c8dce8", audio: "" },
+  { title: "Vozes que ficam", artist: "Sade · Zoé", album: "MUSEU SONORO · 01", duration: 245, cover: "", note: "Descobertas que ganharam um lugar no acervo.", symbol: "S", bg: "#315f7c", fg: "#f2f7fa", audio: "" },
+  { title: "Em repetição", artist: "Adicione o artista", album: "MUSEU SONORO · 01", duration: 198, cover: "", note: "As canções que viram trilha sonora de fases inteiras.", symbol: "↻", bg: "#6f98b3", fg: "#102f46", audio: "" },
+  { title: "Lábios Rotos", artist: "Zoé", album: "MUSEU SONORO · 01", duration: 254, cover: "", note: "Uma faixa para voltar quando as palavras não são suficientes.", symbol: "Z", bg: "#78141f", fg: "#f3c8c4", audio: "" },
+  { title: "Femme fatale", artist: "Adicione o artista", album: "MUSEU SONORO · 01", duration: 212, cover: "", note: "Noites de jazz, presença e uma estética que não pede licença.", symbol: "♢", bg: "#172936", fg: "#ffd9b4", audio: "" },
+  { title: "Arquivo sonoro", artist: "Adicione o artista", album: "MUSEU SONORO · 01", duration: 236, cover: "", note: "Canções guardadas como fotografias de cada época.", symbol: "♫", bg: "#345511", fg: "#f2f7fa", audio: "" }
+];
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  return `${m}:${String(s % 60).padStart(2, "0")}`;
+}
+
+let mpTimer = null;
+let mpState = { index: 0, playing: false, elapsed: 20, shuffle: false, liked: new Set() };
+
+function stopMusicTimer() {
+  if (mpTimer) { clearInterval(mpTimer); mpTimer = null; }
+}
+
+function renderMusicRoom() {
+  galleryWall.classList.add("gallery-wall--music");
+  const track = musicTracks[mpState.index];
+  const pct = Math.min(100, (mpState.elapsed / track.duration) * 100);
+  const isLiked = mpState.liked.has(mpState.index);
+  const artHtml = (t, small = false) => t.cover
+    ? `<img src="${t.cover}" alt="${t.title}" />`
+    : `<div class="mp-art-fallback${small ? " mp-art-fallback--sm" : ""}" style="--art-bg:${t.bg};--art-fg:${t.fg}"><span>${t.symbol}</span></div>`;
+
+  galleryWall.innerHTML = `
+    <div class="mp-stage">
+      <div class="mp-device">
+        <div class="mp-topbar">
+          <button type="button" class="mp-icon-btn" data-mp-back aria-label="Fechar sala">‹</button>
+          <span class="mp-album-label">${track.album}</span>
+          <span class="mp-topbar-spacer"></span>
+        </div>
+        <div class="mp-cover-wrap">
+          <div class="mp-cover">${artHtml(track)}</div>
+        </div>
+        <div class="mp-now-info">
+          <h3 class="mp-track-title">${track.title}</h3>
+          <p class="mp-track-artist">${track.artist}</p>
+        </div>
+        <div class="mp-progress">
+          <input type="range" class="mp-range" min="0" max="${track.duration}" value="${Math.floor(mpState.elapsed)}" style="--pct:${pct}%" aria-label="Progresso da música" />
+          <div class="mp-times">
+            <span>${formatTime(mpState.elapsed)}</span>
+            <span>-${formatTime(track.duration - mpState.elapsed)}</span>
+          </div>
+        </div>
+        <div class="mp-wheel" role="group" aria-label="Controles do player">
+          <button type="button" class="mp-wheel-btn mp-top${mpState.shuffle ? " is-active" : ""}" data-mp-shuffle aria-label="Aleatório" title="Aleatório">⇄</button>
+          <button type="button" class="mp-wheel-btn mp-left" data-mp-prev aria-label="Anterior" title="Anterior">|◀</button>
+          <button type="button" class="mp-wheel-btn mp-right" data-mp-next aria-label="Próxima" title="Próxima">▶|</button>
+          <button type="button" class="mp-wheel-btn mp-bottom" data-mp-toggle aria-label="${mpState.playing ? "Pausar" : "Tocar"}" title="${mpState.playing ? "Pausar" : "Tocar"}">${mpState.playing ? "❚❚" : "▶"}</button>
+          <button type="button" class="mp-wheel-center" data-mp-toggle aria-label="${mpState.playing ? "Pausar" : "Tocar"}"></button>
+        </div>
+      </div>
+
+      <div class="mp-device mp-device--list">
+        <div class="mp-topbar">
+          <button type="button" class="mp-icon-btn" data-mp-back aria-label="Fechar sala">‹</button>
+          <span class="mp-album-label">${track.album}</span>
+          <span class="mp-topbar-spacer"></span>
+        </div>
+        <div class="mp-mini-hero">
+          <button type="button" class="mp-circle-btn${isLiked ? " is-liked" : ""}" data-mp-like aria-label="Curtir">${isLiked ? "♥" : "♡"}</button>
+          <div class="mp-cover mp-cover--sm">${artHtml(track, true)}</div>
+          <button type="button" class="mp-circle-btn" data-mp-next aria-label="Próxima faixa">↓</button>
+        </div>
+        <ul class="mp-list" role="listbox" aria-label="Lista de músicas">
+          ${musicTracks.map((t, i) => `
+            <li class="mp-item${i === mpState.index ? " is-active" : ""}" data-mp-index="${i}" role="option" aria-selected="${i === mpState.index}">
+              <span class="mp-num">${i + 1}</span>
+              <span class="mp-item-text">
+                <strong>${t.title}</strong>
+                <small>${t.artist}</small>
+              </span>
+              <span class="mp-more" aria-hidden="true">⋮</span>
+            </li>
+          `).join("")}
+        </ul>
+        <div class="mp-mini-bar">
+          <div class="mp-mini-thumb">${artHtml(track, true)}</div>
+          <div class="mp-mini-meta">
+            <strong>${track.title}</strong>
+            <small>${track.note}</small>
+          </div>
+          <button type="button" class="mp-mini-action${isLiked ? " is-liked" : ""}" data-mp-like aria-label="Curtir">${isLiked ? "♥" : "♡"}</button>
+          <button type="button" class="mp-mini-action" data-mp-toggle aria-label="${mpState.playing ? "Pausar" : "Tocar"}">${mpState.playing ? "❚❚" : "▶"}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  galleryWall.querySelectorAll("[data-mp-back]").forEach(b => b.addEventListener("click", () => { stopMusicTimer(); dialog.close(); }));
+  galleryWall.querySelectorAll("[data-mp-toggle]").forEach(b => b.addEventListener("click", () => {
+    mpState.playing = !mpState.playing;
+    if (mpState.playing) {
+      stopMusicTimer();
+      mpTimer = setInterval(() => {
+        mpState.elapsed += 1;
+        if (mpState.elapsed >= musicTracks[mpState.index].duration) {
+          mpState.index = mpState.shuffle
+            ? Math.floor(Math.random() * musicTracks.length)
+            : (mpState.index + 1) % musicTracks.length;
+          mpState.elapsed = 0;
+        }
+        renderMusicRoom();
+      }, 1000);
+    } else {
+      stopMusicTimer();
+    }
+    renderMusicRoom();
+  }));
+  galleryWall.querySelector("[data-mp-prev]").addEventListener("click", () => {
+    mpState.index = (mpState.index - 1 + musicTracks.length) % musicTracks.length;
+    mpState.elapsed = 0;
+    renderMusicRoom();
+  });
+  galleryWall.querySelectorAll("[data-mp-next]").forEach(b => b.addEventListener("click", () => {
+    mpState.index = mpState.shuffle
+      ? Math.floor(Math.random() * musicTracks.length)
+      : (mpState.index + 1) % musicTracks.length;
+    mpState.elapsed = 0;
+    renderMusicRoom();
+  }));
+  galleryWall.querySelector("[data-mp-shuffle]").addEventListener("click", () => {
+    mpState.shuffle = !mpState.shuffle;
+    renderMusicRoom();
+  });
+  galleryWall.querySelectorAll("[data-mp-like]").forEach(b => b.addEventListener("click", () => {
+    if (mpState.liked.has(mpState.index)) mpState.liked.delete(mpState.index);
+    else mpState.liked.add(mpState.index);
+    renderMusicRoom();
+  }));
+  galleryWall.querySelectorAll("[data-mp-index]").forEach(item => item.addEventListener("click", () => {
+    mpState.index = Number(item.dataset.mpIndex);
+    mpState.elapsed = 0;
+    renderMusicRoom();
+  }));
+  const range = galleryWall.querySelector(".mp-range");
+  if (range) range.addEventListener("input", e => {
+    mpState.elapsed = Number(e.target.value);
+    renderMusicRoom();
+  });
+}
+
 function openRoom(key) {
   const room = rooms[key];
   activeRoom = roomKeys.indexOf(key);
   galleryTitle.textContent = room.title;
   galleryKicker.textContent = `Acervo pessoal · Sala ${room.index}`;
-  galleryWall.innerHTML = room.pieces.map((piece, index) => {
-    const frame = roomFrames[key][index];
-    return `
-    <figure class="artwork artwork--${frame}">
-      <div class="art-frame">
-        <div class="art-image" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
-          <span class="art-symbol" aria-hidden="true">${piece.symbol}</span>
+  stopMusicTimer();
+  if (key === "music") {
+    renderMusicRoom();
+  } else {
+    galleryWall.classList.remove("gallery-wall--music");
+    galleryWall.innerHTML = room.pieces.map((piece, index) => {
+      const frame = roomFrames[key][index];
+      return `
+      <figure class="artwork artwork--${frame}">
+        <div class="art-frame">
+          <div class="art-image" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
+            <span class="art-symbol" aria-hidden="true">${piece.symbol}</span>
+          </div>
+          <img class="frame-image" src="assets/frames/frame-${frame}.png" alt="" aria-hidden="true">
         </div>
-        <img class="frame-image" src="assets/frames/frame-${frame}.png" alt="" aria-hidden="true">
-      </div>
-      <figcaption><h3>${piece.title}</h3><p>${piece.note}</p></figcaption>
-    </figure>`;
-  }).join("");
+        <figcaption><h3>${piece.title}</h3><p>${piece.note}</p></figcaption>
+      </figure>`;
+    }).join("");
+  }
   if (!dialog.open) dialog.showModal();
   galleryWall.scrollTop = 0;
 }
