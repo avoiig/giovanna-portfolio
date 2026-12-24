@@ -345,6 +345,15 @@ document.querySelector("#year").textContent = new Date().getFullYear();
 
 // Gaveta de fichário — dados dos projetos
 const fdFiles = [
+  {
+    id: '93',
+    name: 'ai usage tracker',
+    lane: 1,
+    title: 'AI Usage Tracker',
+    description: 'Registra o consumo de ferramentas de IA (Devin, GitHub Copilot e Amazon Bedrock) por pessoa desenvolvedora e exibe o resumo mensal. API em Go, DynamoDB/LocalStack, Angular, testes unitários e integrados, e OpenAPI.',
+    link: 'https://github.com/avoiig/ai-usage-tracker',
+    linkLabel: 'GitHub ↗'
+  },
   { id: '94', name: 'agentes de ia', lane: 1 },
   { id: '95', name: 'automação', lane: 2 },
   { id: 'O', name: '002', lane: 0, category: true },
@@ -423,12 +432,14 @@ function fdRender() {
         <div class="fd-expand">
           <div class="fd-expand-main">
             <p class="fd-expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
-            <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : file.name}</p>
-            <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : fdDescriptions[index % fdDescriptions.length]}</p>
+            <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : (file.title || file.name)}</p>
+            <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : (file.description || fdDescriptions[index % fdDescriptions.length])}</p>
           </div>
           <div class="fd-expand-note">
-            <span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span>
-            <span class="fd-expand-note-label">nota ${file.id}</span>
+            ${file.link
+              ? `<a href="${file.link}" target="_blank" rel="noopener noreferrer" class="fd-expand-note-letter" aria-label="${file.linkLabel || 'Abrir link'}" style="text-decoration:none;color:inherit;">↗</a><span class="fd-expand-note-label">${file.linkLabel || `nota ${file.id}`}</span>`
+              : `<span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span><span class="fd-expand-note-label">nota ${file.id}</span>`
+            }
           </div>
         </div>
       ` : ''}
