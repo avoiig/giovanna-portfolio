@@ -1,16 +1,6 @@
 // Caminho relativo simples: funciona ao abrir o index.html diretamente e também
 // quando o site é publicado no GitHub Pages.
 const roomBackgroundUrl = "assets/game/cozy-cat-room-v3.png";
-const catSpriteUrls = {
-  tabby: {
-    moving: "assets/cats/tabby-game-v2.png",
-    sitting: "assets/cats/tabby-sitting-front.png"
-  },
-  snowshoe: {
-    moving: "assets/cats/snowshoe-game-v2.png",
-    sitting: "assets/cats/snowshoe-sitting-front.png"
-  }
-};
 
 const rooms = {
   music: {
@@ -180,9 +170,7 @@ function initCatGame() {
   if (!canvas || catGameStarted) return;
   catGameStarted = true;
   const ctx = canvas.getContext("2d");
-  // Os personagens usam curvas suaves, como o gatinho da entrada. O cenário
-  // continua com textura de pixel art, mas sem transformar os gatos em blocos.
-  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingEnabled = false;
   const prompt = document.querySelector("#catGamePrompt");
   const nameLabel = document.querySelector("#catGameName");
   const W = canvas.width;
@@ -193,19 +181,11 @@ function initCatGame() {
 
   const floorY = 522;
   const cats = {
-    tabby: { x: 350, y: floorY, vy: 0, dir: 1, moving: false, grounded: true, color: "#a98968", shadow: "#765941", accent: "#4b382f", muzzle: "#f3dfbd", eyes: "#d5df82", name: "Tigrado", restTimer: 80, targetX: 350, emote: "" },
-    snowshoe: { x: 620, y: floorY, vy: 0, dir: -1, moving: false, grounded: true, color: "#eadbc5", shadow: "#bda78f", accent: "#493b40", muzzle: "#fff4e4", eyes: "#8cddf4", name: "Snowshoe", restTimer: 80, targetX: 620, emote: "" }
+    tabby: { x: 350, y: floorY, vy: 0, dir: 1, moving: false, grounded: true, color: "#8f806e", shadow: "#665849", accent: "#3e3731", muzzle: "#ead8bb", eyes: "#cfdb83", name: "Tigrado", aiTimer: 0, targetX: 350, emote: "" },
+    snowshoe: { x: 620, y: floorY, vy: 0, dir: -1, moving: false, grounded: true, color: "#f0e3cf", shadow: "#cbbda9", accent: "#51413f", eyes: "#83d5ef", name: "Snowshoe", aiTimer: 0, targetX: 620, emote: "" }
   };
   const roomBackground = new Image();
   roomBackground.src = roomBackgroundUrl;
-  const catSprites = Object.fromEntries(Object.entries(catSpriteUrls).map(([kind, poses]) => {
-    const loadedPoses = Object.fromEntries(Object.entries(poses).map(([pose, src]) => {
-      const image = new Image();
-      image.src = src;
-      return [pose, image];
-    }));
-    return [kind, loadedPoses];
-  }));
   const interactables = [
     { x: 790, label: "a estante", message: "Livros, idiomas e algumas páginas com marcas de patinhas." },
     { x: 150, label: "o arranhador", message: "A verdadeira obra de arte da sala — segundo o Tigrado." },
@@ -240,57 +220,49 @@ function initCatGame() {
   }
 
   function drawCat(cat, kind, time) {
-    const isSitting = !cat.moving && cat.grounded;
-    const sprite = catSprites[kind][isSitting ? "sitting" : "moving"];
-    const walking = cat.moving ? Math.sin(time / 105) : 0;
-    const breathing = Math.sin(time / 620);
-    const hop = cat.moving ? -Math.abs(walking) * 2.4 : breathing * .7;
-    const x = Math.round(cat.x);
-    const y = Math.round(cat.y + hop);
-    const width = isSitting ? (kind === "tabby" ? 108 : 112) : (kind === "tabby" ? 128 : 126);
-    const ratio = sprite.naturalWidth && sprite.naturalHeight ? sprite.naturalHeight / sprite.naturalWidth : .86;
-    const height = width * ratio;
-    const squashX = cat.moving ? 1 + Math.abs(walking) * .025 : 1 - breathing * .006;
-    const squashY = cat.moving ? 1 - Math.abs(walking) * .018 : 1 + breathing * .006;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = "rgba(69,43,34,.18)";
-    ctx.beginPath();
-    ctx.ellipse(0, 2, width * .37, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (sprite.complete && sprite.naturalWidth) {
-      ctx.save();
-      ctx.scale((isSitting ? 1 : cat.dir) * squashX, squashY);
-      ctx.rotate(cat.moving ? walking * .012 : breathing * .004);
-      ctx.drawImage(sprite, -width / 2, -height, width, height);
-      ctx.restore();
+    const bob = cat.moving ? Math.sin(time / 75) * 2 : Math.sin(time / 500) * .8;
+    const x = Math.round(cat.x), y = Math.round(cat.y + bob);
+    ctx.save(); ctx.translate(x, y); ctx.scale(cat.dir, 1);
+    const u = 4;
+    const block = (gx, gy, gw, gh, color) => pixelRect(gx * u, gy * u, gw * u, gh * u, color);
+    const outline = "#3a302b";
+    const walk = cat.moving ? Math.floor(time / 130) % 2 : 0;
+    // sombra leve e cauda curva
+    block(-10, 1, 19, 2, "rgba(74,47,33,.18)");
+    block(-11, -7, 2, 7, outline); block(-10, -8, 2, 2, cat.accent);
+    block(-9, -10, 2, 4, outline); block(-8, -10, 2, 3, cat.color);
+    block(-7, -11, 3, 2, outline); block(-6, -10, 2, 2, cat.color);
+    // corpo arredondado em perfil
+    block(-7, -9, 14, 10, outline); block(-6, -8, 12, 8, cat.color);
+    block(-4, -9, 7, 2, kind === "tabby" ? cat.shadow : cat.color);
+    // cabeça, bochecha e orelhas
+    block(4, -13, 8, 8, outline); block(5, -12, 6, 6, cat.color);
+    block(5, -15, 3, 4, outline); block(6, -14, 1, 2, kind === "snowshoe" ? "#efe4d1" : "#d7908d");
+    block(9, -15, 3, 4, outline); block(10, -14, 1, 2, kind === "snowshoe" ? "#efe4d1" : "#d7908d");
+    block(10, -8, 3, 3, outline); block(10, -8, 2, 2, cat.muzzle || "#f4eee6");
+    // patas com passinho alternado
+    const frontOffset = walk ? 1 : 0;
+    const backOffset = walk ? 0 : 1;
+    block(3 + frontOffset, -2, 3, 5, outline); block(4 + frontOffset, -2, 1, 4, kind === "snowshoe" ? "#f7efe3" : cat.muzzle);
+    block(-5 - backOffset, -2, 3, 5, outline); block(-4 - backOffset, -2, 1, 4, kind === "snowshoe" ? "#f7efe3" : cat.muzzle);
+    if (kind === "tabby") {
+      block(-4, -8, 1, 4, cat.accent); block(0, -8, 1, 3, cat.accent); block(3, -7, 1, 3, cat.accent);
+      block(6, -12, 1, 3, cat.accent); block(8, -12, 1, 2, cat.accent); block(10, -11, 1, 3, cat.accent);
+      block(-8, -9, 2, 1, cat.accent); block(-10, -7, 1, 2, cat.shadow);
+      block(-6, -12, 2, 2, "#2d251f"); block(-1, -12, 2, 1, "#2d251f"); block(2, -12, 2, 1, "#50432e");
+    } else {
+      block(5, -12, 6, 5, cat.accent); block(7, -9, 3, 3, "#f7efe3");
+      block(-7, -4, 3, 4, cat.accent); block(-10, -8, 2, 3, cat.accent);
+      block(0, -8, 2, 2, "#fff5ee"); block(4, -11, 1, 1, "#aa8362"); block(10, -12, 1, 1, "#a98563"); block(-1, -11, 1, 2, "#fff7ef");
     }
-
+    // rosto expressivo
+    block(9, -10, 1, 1, cat.eyes); block(12, -7, 1, 1, "#d17f7e");
+    block(12, -6, 2, 1, "#f2e5ce");
     if (selected === kind) {
-      const pulse = 1 + Math.sin(time / 240) * .08;
-      ctx.save();
-      ctx.translate(0, -height - 11);
-      ctx.scale(pulse, pulse);
-      ctx.beginPath();
-      ctx.moveTo(0, 5);
-      ctx.bezierCurveTo(-10, -2, -7, -11, 0, -6);
-      ctx.bezierCurveTo(7, -11, 10, -2, 0, 5);
-      ctx.fillStyle = "#f4c96f";
-      ctx.fill();
-      ctx.restore();
+      block(-1, -19, 1, 1, "#ffe9a3"); block(-2, -18, 3, 1, "#ffe9a3"); block(-1, -17, 1, 1, "#ffe9a3");
     }
     ctx.restore();
-
-    if (cat.emote) {
-      ctx.save();
-      ctx.font = "700 24px Georgia";
-      ctx.fillStyle = "#6f452e";
-      ctx.textAlign = "center";
-      ctx.fillText(cat.emote, x, y - height - 24);
-      ctx.restore();
-    }
+    if (cat.emote) { ctx.font = "bold 20px monospace"; ctx.fillStyle = "#6f452e"; ctx.fillText(cat.emote, x - 8, y - 78); }
   }
 
   function moveCat(cat, dx, speed) {
@@ -348,19 +320,12 @@ function initCatGame() {
       if (keys.has("jump")) { jumpCat(active); keys.delete("jump"); }
       Object.values(cats).forEach(gameCat => { gameCat.vy += .55 * dt; gameCat.y += gameCat.vy * dt; if (gameCat.y >= floorY) { gameCat.y = floorY; gameCat.vy = 0; gameCat.grounded = true; } });
       const companionKey = selected === "tabby" ? "snowshoe" : "tabby"; const companion = cats[companionKey];
-      if (companion.restTimer > 0) {
-        companion.restTimer -= dt;
-        moveCat(companion, 0, 0);
-      } else {
-        const distance = Math.abs(companion.targetX - companion.x);
-        if (distance < 8) {
-          companion.targetX = 100 + Math.random() * 760;
-          companion.restTimer = 70 + Math.random() * 140;
-          moveCat(companion, 0, 0);
-        } else {
-          moveCat(companion, Math.sign(companion.targetX - companion.x), 1.05 * dt);
-        }
+      companion.aiTimer -= dt;
+      if (companion.aiTimer <= 0 || Math.abs(companion.targetX - companion.x) < 12) {
+        companion.aiTimer = 100 + Math.random() * 180; companion.targetX = 100 + Math.random() * 760;
       }
+      const distance = Math.abs(companion.targetX - companion.x);
+      moveCat(companion, distance > 8 ? Math.sign(companion.targetX - companion.x) : 0, 1.05 * dt);
       drawRoom();
       ["tabby","snowshoe"].sort((a,b) => cats[a].y - cats[b].y).forEach(kind => drawCat(cats[kind], kind, time));
     }
@@ -377,3 +342,148 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 document.querySelector("#year").textContent = new Date().getFullYear();
+
+// Gaveta de fichário — dados dos projetos
+const fdFiles = [
+  { id: '94', name: 'agentes de ia', lane: 1 },
+  { id: '95', name: 'automação', lane: 2 },
+  { id: 'O', name: '002', lane: 0, category: true },
+  { id: '96', name: 'chatbot sirius', lane: 1 },
+  { id: '97', name: 'currículo', lane: 2 },
+  { id: '98', name: 'dados abertos', lane: 1 },
+  { id: '99', name: 'data analyst', lane: 2 },
+  { id: '100', name: 'etl pipeline', lane: 1 },
+  { id: '101', name: 'fraude detection', lane: 2 },
+  { id: '102', name: 'itau / aml', lane: 1 },
+  { id: '103', name: 'perfil profissional', lane: 2 },
+  { id: '104', name: 'produto de qualidade', lane: 1 },
+  { id: '105', name: 'visualização', lane: 2 },
+  { id: 'P', name: '010', lane: 0, category: true },
+];
+
+const fdDescriptions = [
+  'Pequenas descobertas que merecem uma segunda olhada.',
+  'Uma coleção de ideias, referências e outras curiosidades.',
+  'Fragmentos do cotidiano. Guardados para mais tarde.',
+  'Nada muito secreto. Só um jeito diferente de ver as coisas.',
+];
+
+const fdStack = document.getElementById("fileDrawerStack");
+const fdCount = document.getElementById("fdCount");
+const fdClose = document.getElementById("fileDrawerClose");
+const fdViewport = document.querySelector(".fd-viewport");
+
+const FD_X = [105, 420, 705];
+const FD_TAB_W = 235;
+const FD_STEP = 17;
+const FD_EXPANSION = 134;
+
+let fdHovered = null;
+let fdPinned = null;
+let fdActive = null;
+
+function fdFolderPath(x, isCategory) {
+  if (isCategory) {
+    return `M ${x - 12} 36 L ${x + 2} 9 Q ${x + 6} 1 ${x + 17} 1 L ${x + FD_TAB_W - 22} 1 Q ${x + FD_TAB_W - 12} 1 ${x + FD_TAB_W - 8} 11 L ${x + FD_TAB_W + 4} 36 Z`;
+  }
+  return `M 16 36 L ${x - 20} 36 Q ${x - 10} 36 ${x - 5} 24 L ${x + 2} 9 Q ${x + 6} 1 ${x + 17} 1 L ${x + FD_TAB_W - 22} 1 Q ${x + FD_TAB_W - 12} 1 ${x + FD_TAB_W - 8} 11 L ${x + FD_TAB_W + 2} 29 Q ${x + FD_TAB_W + 6} 36 ${x + FD_TAB_W + 17} 36 L 982 36 Q 995 36 995 48 L 1008 219 L -8 219 L 3 49 Q 3 36 16 36 Z`;
+}
+
+function fdRender() {
+  if (!fdStack) return;
+  fdStack.innerHTML = "";
+  fdActive = fdHovered ?? fdPinned;
+
+  const stackHeight = fdFiles.length * FD_STEP + 70 + (fdActive !== null ? FD_EXPANSION : 0);
+  fdStack.style.height = stackHeight + "px";
+
+  fdFiles.forEach((file, index) => {
+    const x = FD_X[file.lane];
+    const isActive = fdActive === index;
+    const top = index * FD_STEP + (fdActive !== null && index > fdActive ? FD_EXPANSION : 0);
+
+    const folder = document.createElement("div");
+    folder.className = "fd-folder" + (isActive ? " fd-folder-active" : "");
+    folder.style.top = top + "px";
+    folder.style.zIndex = index + 1;
+
+    const path = fdFolderPath(x, file.category);
+    const fillColor = isActive && !file.category ? '#eeeeb9' : '#dededc';
+
+    folder.innerHTML = `
+      <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${path}" fill="${fillColor}" stroke="#20201e" stroke-width="1.35" vector-effect="non-scaling-stroke"/>
+        ${file.category ? `<path d="${fdFolderPath(x, true)}" fill="#171715"/>` : ''}
+      </svg>
+      <button class="fd-tab" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.id}, ${file.name}" aria-expanded="${isActive}">
+        <span>${file.id}</span>
+        <span class="fd-tab-name">${file.name}</span>
+      </button>
+      ${isActive ? `
+        <div class="fd-expand">
+          <div class="fd-expand-main">
+            <p class="fd-expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
+            <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : file.name}</p>
+            <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : fdDescriptions[index % fdDescriptions.length]}</p>
+          </div>
+          <div class="fd-expand-note">
+            <span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span>
+            <span class="fd-expand-note-label">nota ${file.id}</span>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    const tab = folder.querySelector(".fd-tab");
+    tab.style.marginLeft = (x / 10) + "%";
+    tab.style.width = (FD_TAB_W / 10) + "%";
+
+    folder.addEventListener("mouseenter", () => {
+      fdHovered = index;
+      fdRender();
+    });
+    folder.addEventListener("mouseleave", () => {
+      if (fdHovered === index) fdHovered = null;
+      fdRender();
+    });
+    tab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (fdPinned === index) {
+        fdPinned = null;
+      } else {
+        fdPinned = index;
+        fdHovered = null;
+      }
+      fdRender();
+    });
+
+    fdStack.appendChild(folder);
+  });
+
+  fdCount.textContent = `${fdFiles.filter(f => !f.category).length} arquivos`;
+  fdClose.textContent = fdActive !== null ? 'fechar arquivo ×' : 'feito de curiosidade';
+}
+
+function fdCloseFiles() {
+  fdHovered = null;
+  fdPinned = null;
+  fdRender();
+}
+
+fdRender();
+
+if (fdViewport) {
+  fdViewport.addEventListener("mouseleave", () => {
+    fdHovered = null;
+    fdRender();
+  });
+}
+
+if (fdClose) {
+  fdClose.addEventListener("click", fdCloseFiles);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fdCloseFiles();
+});
+

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fichário Interativo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #dededc;
+      color: #171715;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::selection {
+      background: #faff5c;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 28px 24px 24px;
+    }
+
+    @media (min-width: 768px) {
+      header {
+        padding: 36px 48px 36px;
+      }
+    }
+
+    header a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      font-size: 14px;
+      letter-spacing: -0.03em;
+      color: #171715;
+      text-decoration: none;
+      outline: none;
+    }
+
+    header a:focus-visible {
+      outline: 2px solid #000;
+      outline-offset: 2px;
+    }
+
+    header a .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #171715;
+    }
+
+    header p {
+      padding-top: 12px;
+      text-align: right;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #50504b;
+    }
+
+    section {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 20px 40px;
+    }
+
+    @media (min-width: 768px) {
+      section {
+        padding: 32px 56px 40px;
+      }
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 12px;
+      margin-bottom: 44px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      color: #50504b;
+    }
+
+    .viewport {
+      position: relative;
+      width: 91%;
+      margin: 0 auto;
+    }
+
+    .stack {
+      position: relative;
+      transition: height 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .stack::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      top: 36px;
+      bottom: 0;
+      border-left: 1px solid #20201e;
+      border-right: 1px solid #20201e;
+      transform: perspective(800px) rotateX(3deg);
+      pointer-events: none;
+    }
+
+    .folder {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      transition: top 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .folder svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 180px;
+      width: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .tab {
+      position: relative;
+      top: -4px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+      min-height: 44px;
+      padding: 6px 1.5% 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      color: #171715;
+      text-align: left;
+      outline: none;
+    }
+
+    @media (min-width: 768px) {
+      .tab {
+        font-size: 17px;
+      }
+    }
+
+    .tab:focus-visible {
+      outline: 2px solid #000;
+      outline-offset: 2px;
+    }
+
+    .tab-name {
+      white-space: nowrap;
+    }
+
+    .expand {
+      position: relative;
+      margin: 0 7%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 104px;
+      overflow: hidden;
+    }
+
+    .expand-main {
+      min-width: 0;
+    }
+
+    .expand-kicker {
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin: 0 0 8px;
+      color: #171715;
+    }
+
+    .expand-title {
+      font-size: 20px;
+      letter-spacing: -0.05em;
+      margin: 0;
+      color: #171715;
+    }
+
+    @media (min-width: 768px) {
+      .expand-title {
+        font-size: 30px;
+      }
+    }
+
+    .expand-desc {
+      margin: 8px 0 0;
+      max-width: 28rem;
+      font-size: 14px;
+      color: #424238;
+    }
+
+    .expand-note {
+      flex-shrink: 0;
+      transform: rotate(-7deg);
+      border: 1px solid rgba(0,0,0,0.6);
+      background: #f6f5e8;
+      padding: 16px 20px;
+      text-align: center;
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .expand-note {
+        display: block;
+      }
+    }
+
+    .expand-note-letter {
+      display: block;
+      font-family: Georgia, serif;
+      font-size: 30px;
+      font-style: italic;
+      color: #171715;
+    }
+
+    .expand-note-label {
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      color: #50504b;
+    }
+
+    .base {
+      position: absolute;
+      left: -5%;
+      bottom: -36px;
+      z-index: 50;
+      height: 90px;
+      width: 110%;
+    }
+
+    .base svg {
+      position: absolute;
+      height: 100%;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 40px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .label span {
+      display: inline-block;
+      transform: rotate(-1deg);
+      border: 1px solid #171715;
+      background: #faff5c;
+      padding: 6px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      box-shadow: 1px 2px 0 #171715;
+      color: #171715;
+    }
+
+    @media (min-width: 768px) {
+      .label span {
+        font-size: 18px;
+      }
+    }
+
+    footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 8px;
+      margin-top: 96px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      color: #50504b;
+    }
+
+    @media (min-width: 640px) {
+      footer {
+        flex-direction: row;
+      }
+    }
+
+    footer p {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      padding: 0 8px;
+      min-height: 44px;
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      color: #50504b;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: #88887d;
+      text-underline-offset: 4px;
+    }
+
+    .close-btn:hover {
+      color: #171715;
+    }
+
+    @media (max-width: 640px) {
+      .viewport {
+        width: 100%;
+      }
+      .stack::before {
+        left: -4px;
+        right: -4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="#" id="homeLink">
+      <span class="dot"></span>
+      um arquivo pessoal
+    </a>
+    <p>Ideias, objetos<br />e outras coisas.</p>
+  </header>
+
+  <section aria-label="Fichário interativo">
+    <div class="meta">
+      <span>EST. 2024 — EM CONSTANTE DESORDEM</span>
+      <span id="fileCount">0 arquivos</span>
+    </div>
+
+    <div class="viewport" id="viewport">
+      <div class="stack" id="stack"></div>
+      <div class="base">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 0 2 L 1000 2 L 1004 18 L 972 100 M 4 100 L -4 18 L 0 2 M -4 18 L 1004 18" fill="#dededc" stroke="#20201e" stroke-width="1.3" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="label"><span>arquivo pessoal</span></div>
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        <span>↗</span>
+        <span class="desktop-text">Passe o mouse para explorar. Clique para fixar.</span>
+        <span class="mobile-text">Toque em uma aba para abrir.</span>
+      </p>
+      <button class="close-btn" id="closeBtn">feito de curiosidade</button>
+    </footer>
+  </section>
+
+  <script>
+    const files = [
+      { id: '94', name: 'agentes de ia', lane: 1 },
+      { id: '95', name: 'automação', lane: 2 },
+      { id: 'O', name: '002', lane: 0, category: true },
+      { id: '96', name: 'chatbot sirius', lane: 1 },
+      { id: '97', name: 'currículo', lane: 2 },
+      { id: '98', name: 'dados abertos', lane: 1 },
+      { id: '99', name: 'data analyst', lane: 2 },
+      { id: '100', name: 'etl pipeline', lane: 1 },
+      { id: '101', name: 'fraude detection', lane: 2 },
+      { id: '102', name: 'itau / aml', lane: 1 },
+      { id: '103', name: 'perfil profissional', lane: 2 },
+      { id: '104', name: 'produto de qualidade', lane: 1 },
+      { id: '105', name: 'visualização', lane: 2 },
+      { id: 'P', name: '010', lane: 0, category: true },
+    ];
+
+    const descriptions = [
+      'Pequenas descobertas que merecem uma segunda olhada.',
+      'Uma coleção de ideias, referências e outras curiosidades.',
+      'Fragmentos do cotidiano. Guardados para mais tarde.',
+      'Nada muito secreto. Só um jeito diferente de ver as coisas.',
+    ];
+
+    const stack = document.getElementById('stack');
+    const fileCount = document.getElementById('fileCount');
+    const closeBtn = document.getElementById('closeBtn');
+    const viewport = document.getElementById('viewport');
+    const homeLink = document.getElementById('homeLink');
+
+    const FD_X = [105, 420, 705];
+    const FD_TAB_W = 235;
+    const FD_STEP = 17;
+    const FD_EXPANSION = 134;
+
+    let hovered = null;
+    let pinned = null;
+    let active = null;
+
+    function folderPath(x, isCategory) {
+      if (isCategory) {
+        return `M ${x - 12} 36 L ${x + 2} 9 Q ${x + 6} 1 ${x + 17} 1 L ${x + FD_TAB_W - 22} 1 Q ${x + FD_TAB_W - 12} 1 ${x + FD_TAB_W - 8} 11 L ${x + FD_TAB_W + 4} 36 Z`;
+      }
+      return `M 16 36 L ${x - 20} 36 Q ${x - 10} 36 ${x - 5} 24 L ${x + 2} 9 Q ${x + 6} 1 ${x + 17} 1 L ${x + FD_TAB_W - 22} 1 Q ${x + FD_TAB_W - 12} 1 ${x + FD_TAB_W - 8} 11 L ${x + FD_TAB_W + 2} 29 Q ${x + FD_TAB_W + 6} 36 ${x + FD_TAB_W + 17} 36 L 982 36 Q 995 36 995 48 L 1008 219 L -8 219 L 3 49 Q 3 36 16 36 Z`;
+    }
+
+    function render() {
+      if (!stack) return;
+      stack.innerHTML = '';
+      active = hovered ?? pinned;
+
+      const stackHeight = files.length * FD_STEP + 70 + (active !== null ? FD_EXPANSION : 0);
+      stack.style.height = stackHeight + 'px';
+
+      files.forEach((file, index) => {
+        const x = FD_X[file.lane];
+        const isActive = active === index;
+        const top = index * FD_STEP + (active !== null && index > active ? FD_EXPANSION : 0);
+
+        const folder = document.createElement('div');
+        folder.className = 'folder' + (isActive ? ' folder-active' : '');
+        folder.style.top = top + 'px';
+        folder.style.zIndex = index + 1;
+
+        const path = folderPath(x, file.category);
+        const fillColor = isActive && !file.category ? '#eeeeb9' : '#dededc';
+
+        folder.innerHTML = `
+          <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+            <path d="${path}" fill="${fillColor}" stroke="#20201e" stroke-width="1.35" vector-effect="non-scaling-stroke"/>
+            ${file.category ? `<path d="${folderPath(x, true)}" fill="#171715"/>` : ''}
+          </svg>
+          <button class="tab" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.id}, ${file.name}" aria-expanded="${isActive}">
+            <span>${file.id}</span>
+            <span class="tab-name">${file.name}</span>
+          </button>
+          ${isActive ? `
+            <div class="expand">
+              <div class="expand-main">
+                <p class="expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
+                <p class="expand-title">${file.category ? `Tudo começa com ${file.id}.` : file.name}</p>
+                <p class="expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : descriptions[index % descriptions.length]}</p>
+              </div>
+              <div class="expand-note">
+                <span class="expand-note-letter">${file.category ? file.id : '↗'}</span>
+                <span class="expand-note-label">nota ${file.id}</span>
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+        const tab = folder.querySelector('.tab');
+        tab.style.marginLeft = (x / 10) + '%';
+        tab.style.width = (FD_TAB_W / 10) + '%';
+
+        folder.addEventListener('mouseenter', () => {
+          hovered = index;
+          render();
+        });
+        folder.addEventListener('mouseleave', () => {
+          if (hovered === index) hovered = null;
+          render();
+        });
+        tab.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (pinned === index) {
+            pinned = null;
+          } else {
+            pinned = index;
+            hovered = null;
+          }
+          render();
+        });
+
+        stack.appendChild(folder);
+      });
+
+      fileCount.textContent = `${files.filter(f => !f.category).length} arquivos`;
+      closeBtn.textContent = active !== null ? 'fechar arquivo ×' : 'feito de curiosidade';
+    }
+
+    function closeFiles() {
+      hovered = null;
+      pinned = null;
+      render();
+    }
+
+    render();
+
+    viewport.addEventListener('mouseleave', () => {
+      hovered = null;
+      render();
+    });
+
+    closeBtn.addEventListener('click', closeFiles);
+
+    homeLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      closeFiles();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeFiles();
+    });
+  </script>
+</body>
+</html>
