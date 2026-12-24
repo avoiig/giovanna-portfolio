@@ -128,6 +128,7 @@ try {
 }
 
 function unlockCatRoom(announce = true) {
+  if (!catRoomDoor) return;
   catRoomDoor.hidden = false;
   const revealDoor = () => catRoomDoor.classList.add("is-unlocked");
   if (window.requestAnimationFrame) window.requestAnimationFrame(revealDoor);
@@ -140,27 +141,32 @@ function unlockCatRoom(announce = true) {
 
 if (catClicks >= 5) unlockCatRoom(false);
 
-cat.addEventListener("click", () => {
-  catClicks += 1;
-  try { sessionStorage.setItem("giovanna-cat-clicks", String(catClicks)); } catch (error) { /* navegação privada */ }
-  catMessage.textContent = meows[catClicks % meows.length];
-  cat.classList.remove("playing");
-  void cat.offsetWidth;
-  cat.classList.add("playing", "talking");
-  cat.style.left = `${Math.max(12, Math.min(window.innerWidth - 100, 12 + Math.random() * (window.innerWidth - 120)))}px`;
-  if (catClicks === 5) unlockCatRoom();
-  window.setTimeout(() => cat.classList.remove("talking"), 1700);
-});
-
-catRoomDoor.addEventListener("click", () => {
-  catRoomDialog.showModal();
-  window.requestAnimationFrame(() => {
-    initCatGame();
-    document.querySelector("#catGameCanvas").focus();
+if (cat && catMessage) {
+  cat.addEventListener("click", () => {
+    catClicks += 1;
+    try { sessionStorage.setItem("giovanna-cat-clicks", String(catClicks)); } catch (error) { /* navegação privada */ }
+    catMessage.textContent = meows[catClicks % meows.length];
+    cat.classList.remove("playing");
+    void cat.offsetWidth;
+    cat.classList.add("playing", "talking");
+    cat.style.left = `${Math.max(12, Math.min(window.innerWidth - 100, 12 + Math.random() * (window.innerWidth - 120)))}px`;
+    if (catClicks === 5) unlockCatRoom();
+    window.setTimeout(() => cat.classList.remove("talking"), 1700);
   });
-});
-document.querySelector(".close-cat-room").addEventListener("click", () => catRoomDialog.close());
-catRoomDialog.addEventListener("click", event => { if (event.target === catRoomDialog) catRoomDialog.close(); });
+}
+
+if (catRoomDoor && catRoomDialog) {
+  catRoomDoor.addEventListener("click", () => {
+    catRoomDialog.showModal();
+    window.requestAnimationFrame(() => {
+      initCatGame();
+      document.querySelector("#catGameCanvas").focus();
+    });
+  });
+  const closeCatRoom = document.querySelector(".close-cat-room");
+  if (closeCatRoom) closeCatRoom.addEventListener("click", () => catRoomDialog.close());
+  catRoomDialog.addEventListener("click", event => { if (event.target === catRoomDialog) catRoomDialog.close(); });
+}
 
 let catGameStarted = false;
 let catGameFrame = 0;
