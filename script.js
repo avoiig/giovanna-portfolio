@@ -404,54 +404,47 @@ function fdFolderPath(x, isCategory) {
   return `M 16 36 L ${x - 20} 36 Q ${x - 10} 36 ${x - 5} 24 L ${x + 2} 9 Q ${x + 6} 1 ${x + 17} 1 L ${x + FD_TAB_W - 22} 1 Q ${x + FD_TAB_W - 12} 1 ${x + FD_TAB_W - 8} 11 L ${x + FD_TAB_W + 2} 29 Q ${x + FD_TAB_W + 6} 36 ${x + FD_TAB_W + 17} 36 L 982 36 Q 995 36 995 48 L 1008 219 L -8 219 L 3 49 Q 3 36 16 36 Z`;
 }
 
-function fdRender() {
+const fdNodes = [];
+
+function fdBuild() {
   if (!fdStack) return;
   fdStack.innerHTML = "";
-  fdActive = fdHovered ?? fdPinned;
-
-  const stackHeight = fdFiles.length * FD_STEP + 70 + (fdActive !== null ? FD_EXPANSION : 0);
-  fdStack.style.height = stackHeight + "px";
+  fdNodes.length = 0;
 
   fdFiles.forEach((file, index) => {
     const x = FD_X[file.lane];
-    const isActive = fdActive === index;
-    const top = index * FD_STEP + (fdActive !== null && index > fdActive ? FD_EXPANSION : 0);
-
     const folder = document.createElement("div");
-    folder.className = "fd-folder" + (isActive ? " fd-folder-active" : "");
-    folder.style.top = top + "px";
+    folder.className = "fd-folder";
     folder.style.zIndex = index + 1;
 
     const path = fdFolderPath(x, file.category);
-    const fillColor = isActive && !file.category ? '#eeeeb9' : '#dededc';
 
     folder.innerHTML = `
       <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
-        <path d="${path}" fill="${fillColor}" stroke="#20201e" stroke-width="1.35" vector-effect="non-scaling-stroke"/>
+        <path class="fd-main-path" d="${path}" fill="#dededc" stroke="#20201e" stroke-width="1.35" vector-effect="non-scaling-stroke"/>
         ${file.category ? `<path d="${fdFolderPath(x, true)}" fill="#171715"/>` : ''}
       </svg>
-      <button class="fd-tab" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.id}, ${file.name}" aria-expanded="${isActive}">
+      <button class="fd-tab" type="button" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.id}, ${file.name}" aria-expanded="false">
         <span>${file.id}</span>
         <span class="fd-tab-name">${file.name}</span>
       </button>
-      ${isActive ? `
-        <div class="fd-expand">
-          <div class="fd-expand-main">
-            <p class="fd-expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
-            <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : (file.title || file.name)}</p>
-            <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : (file.description || fdDescriptions[index % fdDescriptions.length])}</p>
-          </div>
-          <div class="fd-expand-note">
-            ${file.link
-              ? `<a href="${file.link}" target="_blank" rel="noopener noreferrer" class="fd-expand-note-letter" aria-label="${file.linkLabel || 'Abrir link'}" style="text-decoration:none;color:inherit;">↗</a><span class="fd-expand-note-label">${file.linkLabel || `nota ${file.id}`}</span>`
-              : `<span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span><span class="fd-expand-note-label">nota ${file.id}</span>`
-            }
-          </div>
+      <div class="fd-expand">
+        <div class="fd-expand-main">
+          <p class="fd-expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
+          <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : (file.title || file.name)}</p>
+          <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : (file.description || fdDescriptions[index % fdDescriptions.length])}</p>
         </div>
-      ` : ''}
+        <div class="fd-expand-note">
+          ${file.link
+            ? `<a href="${file.link}" target="_blank" rel="noopener noreferrer" class="fd-expand-note-letter" aria-label="${file.linkLabel || 'Abrir link'}" style="text-decoration:none;color:inherit;">↗</a><span class="fd-expand-note-label">${file.linkLabel || `nota ${file.id}`}</span>`
+            : `<span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span><span class="fd-expand-note-label">nota ${file.id}</span>`
+          }
+        </div>
+      </div>
     `;
 
     const tab = folder.querySelector(".fd-tab");
+    const mainPath = folder.querySelector(".fd-main-path");
     tab.style.marginLeft = (x / 10) + "%";
     tab.style.width = (FD_TAB_W / 10) + "%";
 
@@ -475,10 +468,32 @@ function fdRender() {
     });
 
     fdStack.appendChild(folder);
+    fdNodes.push({ folder, tab, mainPath, file });
   });
 
-  fdCount.textContent = `${fdFiles.filter(f => !f.category).length} arquivos`;
-  fdClose.textContent = fdActive !== null ? 'fechar arquivo ×' : 'feito de curiosidade';
+  if (fdCount) fdCount.textContent = `${fdFiles.filter(f => !f.category).length} arquivos`;
+  fdRender();
+}
+
+function fdRender() {
+  if (!fdStack) return;
+  if (!fdNodes.length) { fdBuild(); return; }
+  fdActive = fdHovered ?? fdPinned;
+
+  const stackHeight = fdFiles.length * FD_STEP + 70 + (fdActive !== null ? FD_EXPANSION : 0);
+  fdStack.style.height = stackHeight + "px";
+
+  fdNodes.forEach(({ folder, tab, mainPath, file }, index) => {
+    const isActive = fdActive === index;
+    const top = index * FD_STEP + (fdActive !== null && index > fdActive ? FD_EXPANSION : 0);
+    folder.style.top = top + "px";
+    folder.style.zIndex = isActive ? fdFiles.length + 10 : index + 1;
+    folder.classList.toggle("fd-folder-active", isActive);
+    mainPath.setAttribute("fill", isActive && !file.category ? "#eeeeb9" : "#dededc");
+    tab.setAttribute("aria-expanded", String(isActive));
+  });
+
+  if (fdClose) fdClose.textContent = fdActive !== null ? 'fechar arquivo ×' : 'feito de curiosidade';
 }
 
 function fdCloseFiles() {
