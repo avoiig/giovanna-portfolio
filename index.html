@@ -225,6 +225,9 @@
           <button class="room room-photo" type="button" data-room="photo" aria-label="Abrir sala Fotografia">
             <span class="room-number">04</span><strong>Fotografia</strong><small>meu jeito de olhar</small>
           </button>
+          <button class="room-cats-secret" id="catRoomDoor" type="button" aria-label="Abrir sala secreta dos gatos" hidden>
+            <span aria-hidden="true">✦</span><strong>Sala dos gatos</strong><small>porta secreta</small>
+          </button>
           <div class="plan-compass" aria-hidden="true">N<br />↑</div>
         </div>
       </section>
@@ -233,9 +236,9 @@
         <p class="eyebrow">06 · Vamos conversar?</p>
         <h2 id="contact-title">Boas ideias começam<br />com um <em>olá.</em></h2>
         <div class="contact-links">
-          <a href="mailto:seuemail@exemplo.com">E-mail <span>↗</span></a>
-          <a href="#" aria-label="LinkedIn — adicione seu link">LinkedIn <span>↗</span></a>
-          <a href="#" aria-label="GitHub — adicione seu link">GitHub <span>↗</span></a>
+          <a href="mailto:ggkiehair@gmail.com?subject=Contato%20pelo%20Portf%C3%B3lio&amp;body=Ol%C3%A1%20Giovanna%2C%20vim%20pelo%20seu%20portf%C3%B3lio%20e%20gostaria%20de%20conversar!">E-mail <span>↗</span></a>
+          <a href="https://www.linkedin.com/in/avoiig/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Giovanna Santos">LinkedIn <span>↗</span></a>
+          <a href="https://github.com/avoiig" target="_blank" rel="noopener noreferrer" aria-label="GitHub de Giovanna Santos">GitHub <span>↗</span></a>
         </div>
       </section>
     </main>
@@ -259,6 +262,65 @@
         </header>
         <div class="gallery-wall" id="galleryWall"></div>
         <footer class="gallery-footer"><span>Giovanna Santos · Museu pessoal</span><span>Use ← → para mudar de sala</span></footer>
+      </div>
+    </dialog>
+
+    <dialog class="cat-room-dialog" id="catRoomDialog" aria-labelledby="catRoomTitle">
+      <div class="cat-room-shell">
+        <header class="cat-room-header" aria-label="Cabeçalho da sala secreta dos gatos">
+          <div>
+            <p class="eyebrow">Acervo secreto · Sala 05</p>
+            <h2 id="catRoomTitle">Sala dos gatos</h2>
+            <p>Um pequeno cômodo jogável. Escolha um guardião e explore a sala.</p>
+          </div>
+          <button class="close-cat-room" type="button" aria-label="Fechar sala dos gatos">Fechar ×</button>
+        </header>
+
+        <div class="cat-game-layout">
+          <aside class="cat-game-guide" aria-label="Personagens e instruções">
+            <p class="cat-game-kicker">Escolha seu personagem</p>
+            <button class="cat-player-card is-selected" type="button" data-select-cat="tabby" aria-pressed="true">
+              <span class="cat-player-avatar cat-player-avatar--tabby" aria-hidden="true"></span>
+              <span><strong>Tigrado</strong><small>curioso · veloz</small></span>
+              <i aria-hidden="true">I</i>
+            </button>
+            <button class="cat-player-card" type="button" data-select-cat="snowshoe" aria-pressed="false">
+              <span class="cat-player-avatar cat-player-avatar--snowshoe" aria-hidden="true"></span>
+              <span><strong>Snowshoe</strong><small>elegante · calmo</small></span>
+              <i aria-hidden="true">II</i>
+            </button>
+            <div class="cat-game-instructions">
+              <span><kbd>A D</kbd> ou <kbd>← →</kbd> andar</span>
+              <span><kbd>Espaço</kbd> pular</span>
+              <span><kbd>E</kbd> interagir</span>
+              <span><kbd>Q</kbd> trocar de gato</span>
+            </div>
+          </aside>
+
+          <section class="cat-game-stage" aria-label="Jogo da sala dos gatos">
+            <div class="cat-game-frame">
+              <canvas id="catGameCanvas" width="960" height="600" tabindex="0" aria-label="Sala em pixel art com dois gatos exploráveis"></canvas>
+              <div class="cat-game-hud">
+                <span id="catGameName">Jogando com: Tigrado</span>
+                <span id="catGamePrompt" aria-live="polite">Explore a sala e chegue perto dos objetos.</span>
+              </div>
+            </div>
+            <div class="cat-touch-controls" aria-label="Controles do jogo para toque">
+              <div class="cat-dpad">
+                <button type="button" data-game-key="left" aria-label="Andar para esquerda">←</button>
+                <button type="button" data-game-key="right" aria-label="Andar para direita">→</button>
+                <button type="button" data-game-key="jump" aria-label="Pular">↑</button>
+              </div>
+              <button class="cat-action-button" type="button" data-game-action="interact">Interagir</button>
+              <button class="cat-swap-button" type="button" data-game-action="swap">Trocar gato</button>
+            </div>
+          </section>
+        </div>
+
+        <footer class="cat-room-footer" aria-label="Rodapé da sala secreta dos gatos">
+          <span>Giovanna Santos · Museu pessoal</span>
+          <span>Dica: alguns objetos guardam pequenas memórias.</span>
+        </footer>
       </div>
     </dialog>
 
