@@ -213,7 +213,15 @@ button { font: inherit; }
   position: absolute;
   left: 0;
   width: 100%;
-  transition: top .5s cubic-bezier(.2,.7,.2,1);
+  transition: top .45s cubic-bezier(.2,.7,.2,1), transform .3s ease;
+}
+
+.fd-folder path {
+  transition: fill .25s ease;
+}
+
+.fd-folder-active {
+  z-index: 50 !important;
 }
 
 .fd-folder svg {
@@ -267,8 +275,17 @@ button { font: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 104px;
+  height: 0;
+  opacity: 0;
   overflow: hidden;
+  pointer-events: none;
+  transition: height .4s cubic-bezier(.2,.7,.2,1), opacity .28s ease;
+}
+
+.fd-folder-active .fd-expand {
+  height: 112px;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .fd-expand-main {
