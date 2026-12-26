@@ -975,3 +975,20 @@ button { font: inherit; }
   z-index: 1;
   text-shadow: 0 2px 12px rgba(0, 0, 0, .75);
 }
+
+.projects-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin: -1.5rem 0 3.5rem;
+}
+
+.case-study--mini {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .projects-mini-grid {
+    grid-template-columns: 1fr;
+  }
+}
