@@ -866,7 +866,7 @@ button { font: inherit; }
   margin-top: 1.25rem;
   font-size: .88rem !important;
   line-height: 1.6 !important;
-  color: var(--muted) !important;
+  color: #ffffff !important;
 }
 
 .case-study {
