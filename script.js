@@ -72,7 +72,13 @@ const rooms = {
       { title: "Nós dois", note: "Momentos favoritos fora da rotina.", image: "assets/photo/eu-e-namorado.jpg", symbol: "⌑", bg: "#2f3337", fg: "#e6e8ea" },
       { title: "Amigas", note: "Quem faz qualquer fase ficar mais leve.", image: "assets/photo/amigas.jpg", symbol: "◒", bg: "#2f3337", fg: "#e6e8ea" },
       { title: "Sirius Workday", note: "Bastidores de projetos e tecnologia aeroespacial.", image: "assets/photo/sirius-workday.jpg", symbol: "⌖", bg: "#2f3337", fg: "#e6e8ea" },
-      { title: "Semana das Engenharias", note: "Trocas, palestras e curiosidade na UFABC.", image: "assets/photo/semana-engenharias.jpg", symbol: "○", bg: "#2f3337", fg: "#e6e8ea" }
+      { title: "Semana das Engenharias", note: "Trocas, palestras e curiosidade na UFABC.", image: "assets/photo/semana-engenharias.jpg", symbol: "○", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Clube de idiomas", note: "Aprender novas línguas também é abrir novos mundos.", image: "assets/photo/clube-idiomas.jpg", symbol: "語", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Evento Ser Mais", note: "Encontros que marcam a trajetória.", image: "assets/photo/evento-sermais.jpg", symbol: "✦", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Treinando inglês", note: "Prática constante e vontade de ir além.", image: "assets/photo/treinando-ingles.jpg", symbol: "A", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Primeira promoção", note: "Um marco importante de construção profissional.", image: "assets/photo/primeira-promocao.jpg", symbol: "↗", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Retrato profissional", note: "Presença e identidade.", image: "assets/photo/profissional-azul.jpg", symbol: "◇", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Boas companhias", note: "Risos e memórias compartilhadas.", image: "assets/photo/amigas-3.jpg", symbol: "♡", bg: "#2f3337", fg: "#e6e8ea" }
     ]
   }
 };
@@ -88,7 +94,7 @@ const roomFrames = {
   library: ["brown-rectangular", "burgundy", "blue-gold", "gold", "oval-burgundy", "green-small"],
   curiosities: ["burgundy", "blue-gold", "gold", "brown-oval", "black-oval", "green-small"],
   games: ["black-oval", "oval-burgundy", "green-small", "blue-gold", "bronze-oval", "burgundy"],
-  photo: ["oval-burgundy", "gold", "blue-gold", "green-small", "bronze-oval", "brown-rectangular"]
+  photo: ["oval-burgundy", "gold", "blue-gold", "green-small", "bronze-oval", "brown-rectangular", "burgundy", "brown-oval", "black-oval", "gold", "blue-gold", "oval-burgundy"]
 };
 let activeRoom = 0;
 
