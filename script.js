@@ -344,17 +344,23 @@ function initCatGame() {
 
   const floorY = 522;
   const cats = {
-    tabby: { x: 350, y: floorY, vy: 0, dir: 1, moving: false, grounded: true, color: "#8f806e", shadow: "#665849", accent: "#3e3731", muzzle: "#ead8bb", eyes: "#cfdb83", name: "Tigrado", aiTimer: 0, targetX: 350, emote: "" },
-    snowshoe: { x: 620, y: floorY, vy: 0, dir: -1, moving: false, grounded: true, color: "#f0e3cf", shadow: "#cbbda9", accent: "#51413f", eyes: "#83d5ef", name: "Snowshoe", aiTimer: 0, targetX: 620, emote: "" }
+    tabby: { x: 350, y: floorY, vy: 0, dir: 1, moving: false, grounded: true, name: "Francisco", aiTimer: 0, targetX: 350, emote: "" },
+    snowshoe: { x: 620, y: floorY, vy: 0, dir: -1, moving: false, grounded: true, name: "Antônio", aiTimer: 0, targetX: 620, emote: "" }
   };
+  const catSprites = {
+    tabby: new Image(),
+    snowshoe: new Image()
+  };
+  catSprites.tabby.src = "assets/cats/tabby-game-v2.png";
+  catSprites.snowshoe.src = "assets/cats/snowshoe-game-v2.png";
   const roomBackground = new Image();
   roomBackground.src = roomBackgroundUrl;
   const interactables = [
     { x: 790, label: "a estante", message: "Livros, idiomas e algumas páginas com marcas de patinhas." },
-    { x: 150, label: "o arranhador", message: "A verdadeira obra de arte da sala — segundo o Tigrado." },
+    { x: 150, label: "o arranhador", message: "A verdadeira obra de arte da sala — segundo o Francisco." },
     { x: 485, label: "a mesa", message: "Um bordado pela metade e duas xícaras decorativas." },
     { x: 96, label: "a caminha", message: "Uma caminha bordada e macia para cochilos importantes." },
-    { x: 745, label: "a almofada", message: "O lugar favorito do Snowshoe para observar o museu." },
+    { x: 745, label: "a almofada", message: "O lugar favorito do Antônio para observar o museu." },
     { x: 480, label: "a janela", message: "Lá fora, uma noite azul; por dentro, luzinhas e folhas curiosas." },
     { x: 360, label: "o sofá azul", message: "Azul-royal, macio e oficialmente tomado pelos dois moradores." },
     { x: 860, label: "as plantas", message: "Uma pequena selva doméstica — surpreendentemente ainda inteira." }
@@ -383,49 +389,33 @@ function initCatGame() {
   }
 
   function drawCat(cat, kind, time) {
-    const bob = cat.moving ? Math.sin(time / 75) * 2 : Math.sin(time / 500) * .8;
-    const x = Math.round(cat.x), y = Math.round(cat.y + bob);
-    ctx.save(); ctx.translate(x, y); ctx.scale(cat.dir, 1);
-    const u = 4;
-    const block = (gx, gy, gw, gh, color) => pixelRect(gx * u, gy * u, gw * u, gh * u, color);
-    const outline = "#3a302b";
-    const walk = cat.moving ? Math.floor(time / 130) % 2 : 0;
-    // sombra leve e cauda curva
-    block(-10, 1, 19, 2, "rgba(74,47,33,.18)");
-    block(-11, -7, 2, 7, outline); block(-10, -8, 2, 2, cat.accent);
-    block(-9, -10, 2, 4, outline); block(-8, -10, 2, 3, cat.color);
-    block(-7, -11, 3, 2, outline); block(-6, -10, 2, 2, cat.color);
-    // corpo arredondado em perfil
-    block(-7, -9, 14, 10, outline); block(-6, -8, 12, 8, cat.color);
-    block(-4, -9, 7, 2, kind === "tabby" ? cat.shadow : cat.color);
-    // cabeça, bochecha e orelhas
-    block(4, -13, 8, 8, outline); block(5, -12, 6, 6, cat.color);
-    block(5, -15, 3, 4, outline); block(6, -14, 1, 2, kind === "snowshoe" ? "#efe4d1" : "#d7908d");
-    block(9, -15, 3, 4, outline); block(10, -14, 1, 2, kind === "snowshoe" ? "#efe4d1" : "#d7908d");
-    block(10, -8, 3, 3, outline); block(10, -8, 2, 2, cat.muzzle || "#f4eee6");
-    // patas com passinho alternado
-    const frontOffset = walk ? 1 : 0;
-    const backOffset = walk ? 0 : 1;
-    block(3 + frontOffset, -2, 3, 5, outline); block(4 + frontOffset, -2, 1, 4, kind === "snowshoe" ? "#f7efe3" : cat.muzzle);
-    block(-5 - backOffset, -2, 3, 5, outline); block(-4 - backOffset, -2, 1, 4, kind === "snowshoe" ? "#f7efe3" : cat.muzzle);
-    if (kind === "tabby") {
-      block(-4, -8, 1, 4, cat.accent); block(0, -8, 1, 3, cat.accent); block(3, -7, 1, 3, cat.accent);
-      block(6, -12, 1, 3, cat.accent); block(8, -12, 1, 2, cat.accent); block(10, -11, 1, 3, cat.accent);
-      block(-8, -9, 2, 1, cat.accent); block(-10, -7, 1, 2, cat.shadow);
-      block(-6, -12, 2, 2, "#2d251f"); block(-1, -12, 2, 1, "#2d251f"); block(2, -12, 2, 1, "#50432e");
-    } else {
-      block(5, -12, 6, 5, cat.accent); block(7, -9, 3, 3, "#f7efe3");
-      block(-7, -4, 3, 4, cat.accent); block(-10, -8, 2, 3, cat.accent);
-      block(0, -8, 2, 2, "#fff5ee"); block(4, -11, 1, 1, "#aa8362"); block(10, -12, 1, 1, "#a98563"); block(-1, -11, 1, 2, "#fff7ef");
+    const bob = cat.moving ? Math.abs(Math.sin(time / 85)) * -6 : Math.sin(time / 500) * 1.5;
+    const x = Math.round(cat.x);
+    const y = Math.round(cat.y + bob);
+    const sprite = catSprites[kind];
+    ctx.save();
+    ctx.fillStyle = "rgba(74,47,33,.18)";
+    ctx.beginPath();
+    ctx.ellipse(x, cat.y + 4, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.translate(x, y);
+    ctx.scale(cat.dir, 1);
+    if (sprite.complete && sprite.naturalWidth) {
+      const targetH = 88;
+      const targetW = Math.round((sprite.naturalWidth / sprite.naturalHeight) * targetH);
+      ctx.drawImage(sprite, -targetW / 2, -targetH + 8, targetW, targetH);
     }
-    // rosto expressivo
-    block(9, -10, 1, 1, cat.eyes); block(12, -7, 1, 1, "#d17f7e");
-    block(12, -6, 2, 1, "#f2e5ce");
     if (selected === kind) {
-      block(-1, -19, 1, 1, "#ffe9a3"); block(-2, -18, 3, 1, "#ffe9a3"); block(-1, -17, 1, 1, "#ffe9a3");
+      ctx.fillStyle = "#ffe9a3";
+      ctx.beginPath();
+      ctx.moveTo(0, -86);
+      ctx.lineTo(-7, -97);
+      ctx.lineTo(7, -97);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
-    if (cat.emote) { ctx.font = "bold 20px monospace"; ctx.fillStyle = "#6f452e"; ctx.fillText(cat.emote, x - 8, y - 78); }
+    if (cat.emote) { ctx.font = "bold 20px monospace"; ctx.fillStyle = "#6f452e"; ctx.fillText(cat.emote, x - 8, y - 92); }
   }
 
   function moveCat(cat, dx, speed) {
