@@ -258,10 +258,10 @@ function openRoom(key) {
       return `
       <figure class="artwork artwork--${frame}">
         <div class="art-frame">
-          <div class="art-image${piece.image ? " art-image--photo" : ""}" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
+          <div class="art-image${piece.image ? " art-image--photo" : " art-image--ascii"}" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
             ${piece.image
               ? `<img src="${piece.image}" alt="${piece.title}" loading="lazy" />`
-              : `<span class="art-symbol" aria-hidden="true">${piece.symbol}</span>`
+              : `<iframe class="art-ascii-bg" src="assets/ascii-bg.html" title="" tabindex="-1" aria-hidden="true" loading="lazy"></iframe><span class="art-symbol" aria-hidden="true">${piece.symbol}</span>`
             }
           </div>
           <img class="frame-image" src="assets/frames/frame-${frame}.png" alt="" aria-hidden="true">

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dynamic Shadow Hands — ASCII</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Pure full-screen editorial canvas with zero scrollbars */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111111;
+      color: #e6e4df;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Ultra-subtle corner controls that stay nearly invisible until hovered */
+    .controls {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0.14;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 10;
+    }
+
+    .controls:hover,
+    .controls:focus-within {
+      opacity: 0.94;
+    }
+
+    .ctrl-btn {
+      height: 2.1rem;
+      min-width: 2.1rem;
+      padding: 0 0.65rem;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(230, 228, 223, 0.16);
+      color: #e6e4df;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(230, 228, 223, 0.14);
+      border-color: rgba(230, 228, 223, 0.42);
+      transform: scale(1.04);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-viewport HTML5 Canvas for crisp 60fps ASCII shadow hand rendering -->
+  <canvas id="asciiCanvas" aria-label="Interactive ghostly ASCII shadow hands"></canvas>
+
+  <!-- Minimal hover-only floating controls -->
+  <div class="controls" role="toolbar" aria-label="Animation controls">
+    <button id="togglePlay" class="ctrl-btn" title="Pause / Play" aria-label="Pause or play animation">
+      <svg id="iconPause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+      </svg>
+      <svg id="iconPlay" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="hidden">
+        <path d="M8 5v14l11-7z"></path>
+      </svg>
+    </button>
+
+    <button id="clearBtn" class="ctrl-btn" title="Clear Canvas" aria-label="Clear shadow hands">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18"></path>
+        <path d="M8 6V4h8v2"></path>
+        <path d="M19 6l-1 14H6L5 6"></path>
+      </svg>
+    </button>
+
+    <button id="intensityBtn" class="ctrl-btn" title="Toggle Density Intensity" aria-label="Toggle Suave or Denso">
+      <span id="intensityLabel">Denso</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Configuration & Editorial Palette ---
+      const BG_COLOR = '#111111';
+      const CHAR_RAMP = ' .:-~^!7?IJYP5GB&#@';
+      const RAMP_LEN = CHAR_RAMP.length;
+      const FONT_FAMILY = "'Courier New', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
+
+      const canvas = document.getElementById('asciiCanvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      // Viewport & grid metrics
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let cols = 0;
+      let rows = 0;
+      let cellW = 7;
+      let cellH = 12;
+      let fontSize = 11;
+
+      // 2D density & velocity advection fields (double-buffered for smooth smoke drift)
+      let densityField = new Float32Array(0);
+      let nextDensityField = new Float32Array(0);
+      let vxField = new Float32Array(0);
+      let vyField = new Float32Array(0);
+
+      // State
+      let isPlaying = true;
+      let isDense = true; // true: "Denso", false: "Suave"
+      let time = 0;
+      let lastFrameTime = 0;
+      let lastMoveTime = 0;
+      let lastSpawnX = -9999;
+      let lastSpawnY = -9999;
+      let lastSpawnDistTime = 0;
+      let nextAmbientTime = 1.6;
+      let rafId = null;
+
+      // Pointer state
+      const pointer = {
+        x: -9999,
+        y: -9999,
+        prevX: -9999,
+        prevY: -9999,
+        active: false
+      };
+
+      // Precomputed monochrome editorial color table (#3a3a3a -> #888888 -> #e6e4df)
+      const COLOR_STEPS = 24;
+      const colorTable = new Array(COLOR_STEPS);
+      for (let i = 0; i < COLOR_STEPS; i++) {
+        const t = i / (COLOR_STEPS - 1);
+        let r, g, b;
+        if (t < 0.55) {
+          // Smoky shadow greys: #3a3a3a (58) -> #888888 (136)
+          const k = t / 0.55;
+          r = g = b = Math.round(58 + (136 - 58) * k);
+        } else {
+          // Crisp bone/off-white highlights: #888888 -> #e6e4df (230, 228, 223)
+          const k = (t - 0.55) / 0.45;
+          r = Math.round(136 + (230 - 136) * k);
+          g = Math.round(136 + (228 - 136) * k);
+          b = Math.round(136 + (223 - 136) * k);
+        }
+        const a = (0.14 + Math.pow(t, 0.9) * 0.86).toFixed(3);
+        colorTable[i] = `rgba(${r}, ${g}, ${b}, ${a})`;
+      }
+
+      // --- Smooth 2D Noise for Smoke Curling & Organic Dissolution ---
+      function hash2(ix, iy) {
+        const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function valueNoise(x, y) {
+        const ix = Math.floor(x);
+        const iy = Math.floor(y);
+        const fx = x - ix;
+        const fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+        const a = hash2(ix, iy);
+        const b = hash2(ix + 1, iy);
+        const c = hash2(ix, iy + 1);
+        const d = hash2(ix + 1, iy + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+      }
+
+      // --- Field Helpers ---
+      function allocateFields() {
+        const size = cols * rows;
+        densityField = new Float32Array(size);
+        nextDensityField = new Float32Array(size);
+        vxField = new Float32Array(size);
+        vyField = new Float32Array(size);
+      }
+
+      function resize() {
+        try {
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Responsive monospace cell sizing
+          const minDim = Math.min(width, height);
+          fontSize = Math.max(9, Math.min(13, Math.round(minDim / 64)));
+          cellW = fontSize * 0.64;
+          cellH = fontSize * 1.06;
+
+          const newCols = Math.max(20, Math.ceil(width / cellW));
+          const newRows = Math.max(20, Math.ceil(height / cellH));
+
+          if (newCols !== cols || newRows !== rows) {
+            cols = newCols;
+            rows = newRows;
+            allocateFields();
+          }
+
+          ctx.font = `600 ${fontSize}px ${FONT_FAMILY}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+        } catch (err) {
+          console.error('Resize error:', err);
+        }
+      }
+
+      // Deposit a soft Gaussian dab directly into the density & velocity grid
+      function stampDab(wx, wy, radius, amount, pushVx, pushVy) {
+        const minC = Math.max(0, Math.floor((wx - radius) / cellW));
+        const maxC = Math.min(cols - 1, Math.ceil((wx + radius) / cellW));
+        const minR = Math.max(0, Math.floor((wy - radius) / cellH));
+        const maxR = Math.min(rows - 1, Math.ceil((wy + radius) / cellH));
+        const r2 = radius * radius;
+
+        for (let r = minR; r <= maxR; r++) {
+          const cy = r * cellH + cellH * 0.5;
+          const dy = cy - wy;
+          const dy2 = dy * dy;
+          const rowOffset = r * cols;
+
+          for (let c = minC; c <= maxC; c++) {
+            const cx = c * cellW + cellW * 0.5;
+            const dx = cx - wx;
+            const d2 = dx * dx + dy2;
+            if (d2 >= r2) continue;
+
+            const falloff = Math.exp((-d2 / r2) * 3.1);
+            const idx = rowOffset + c;
+            const add = amount * falloff;
+            const next = densityField[idx] + add;
+            densityField[idx] = next > 1.35 ? 1.35 : next;
+
+            // Gently push velocity along hand direction for natural trailing smoke
+            vxField[idx] = vxField[idx] * 0.72 + pushVx * falloff * 0.28;
+            vyField[idx] = vyField[idx] * 0.72 + pushVy * falloff * 0.28;
+          }
+        }
+      }
+
+      /**
+       * Procedurally stamps an organic anatomical ghostly hand silhouette ("vulto")
+       * angled along `angle` with a fading wrist, rounded palm, and 5 tapered curved fingers.
+       */
+      function stampGhostHand(cx, cy, angle, scale, strength, handSign) {
+        const s = scale * (isDense ? 1.0 : 0.92);
+        const amp = strength * (isDense ? 1.0 : 0.72);
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        // Local (forward = +x, lateral = +y) -> world coordinates
+        function toWorld(lx, ly) {
+          return {
+            x: cx + (lx * cosA - ly * sinA),
+            y: cy + (lx * sinA + ly * cosA)
+          };
+        }
+
+        // Subtle drift vector pushing the hand slightly forward as it dissolves
+        const driftX = cosA * 0.35;
+        const driftY = sinA * 0.35;
+
+        // 1. Elongated fading wrist & forearm wisp (trailing behind the palm)
+        const wristSteps = 9;
+        for (let i = 0; i < wristSteps; i++) {
+          const t = i / (wristSteps - 1);
+          const lx = -s * (0.22 + t * 1.15);
+          const ly = Math.sin(t * 2.2) * s * 0.05 * handSign;
+          const p = toWorld(lx, ly);
+          const radius = s * (0.34 - t * 0.11);
+          const val = amp * (0.52 * (1 - t * 0.78));
+          stampDab(p.x, p.y, radius, val, driftX, driftY);
+        }
+
+        // 2. Sculpted rounded palm core
+        const palmP = toWorld(s * 0.02, 0);
+        stampDab(palmP.x, palmP.y, s * 0.44, amp * 0.78, driftX, driftY);
+
+        const knuckleBase = toWorld(s * 0.24, 0);
+        stampDab(knuckleBase.x, knuckleBase.y, s * 0.38, amp * 0.68, driftX, driftY);
+
+        // Slight outer edge ridges for a bony, sculptural silhouette
+        const palmLeft = toWorld(s * 0.1, -s * 0.18 * handSign);
+        const palmRight = toWorld(s * 0.12, s * 0.2 * handSign);
+        stampDab(palmLeft.x, palmLeft.y, s * 0.26, amp * 0.56, driftX, driftY);
+        stampDab(palmRight.x, palmRight.y, s * 0.25, amp * 0.52, driftX, driftY);
+
+        // 3. Five tapered, slightly curved, spread-out fingers
+        const fingers = [
+          // Thumb (splayed wider on one side)
+          { bx: 0.04, by: -0.28, len: 0.62, spread: -0.78, curl: 0.18, w: 0.19 },
+          // Index
+          { bx: 0.32, by: -0.21, len: 0.92, spread: -0.24, curl: 0.12, w: 0.165 },
+          // Middle
+          { bx: 0.36, by: -0.04, len: 1.06, spread: -0.02, curl: 0.06, w: 0.17 },
+          // Ring
+          { bx: 0.33, by: 0.14, len: 0.94, spread: 0.21, curl: -0.07, w: 0.16 },
+          // Pinky
+          { bx: 0.24, by: 0.28, len: 0.72, spread: 0.48, curl: -0.15, w: 0.14 }
+        ];
+
+        const segs = 11;
+        for (let f = 0; f < fingers.length; f++) {
+          const fg = fingers[f];
+          const jitter = (Math.random() - 0.5) * 0.08;
+          const baseX = fg.bx * s;
+          const baseY = fg.by * s * handSign;
+          const fAngle = (fg.spread + jitter) * handSign;
+          const fLen = fg.len * s * (0.94 + Math.random() * 0.12);
+
+          for (let j = 0; j < segs; j++) {
+            const u = j / (segs - 1);
+            // Smooth quadratic bend along finger length
+            const curAngle = fAngle + fg.curl * handSign * u * u;
+            const lx = baseX + Math.cos(curAngle) * fLen * u;
+            const ly = baseY + Math.sin(curAngle) * fLen * u;
+            const p = toWorld(lx, ly);
+
+            // Tapered radius and soft knuckle/tip highlight
+            const radius = s * fg.w * (1 - u * 0.52);
+            const tipFade = 1 - u * 0.42;
+            const jointBump = (Math.abs(u - 0.36) < 0.1 || Math.abs(u - 0.68) < 0.1) ? 1.15 : 1.0;
+            const val = amp * 0.68 * tipFade * jointBump;
+
+            stampDab(
+              p.x,
+              p.y,
+              radius,
+              val,
+              Math.cos(angle + curAngle) * 0.45,
+              Math.sin(angle + curAngle) * 0.45
+            );
+          }
+        }
+      }
+
+      // Spawn an eerie ambient phantom hand gently reaching out of the darkness
+      function spawnAmbientHand() {
+        const edgeChoice = Math.floor(Math.random() * 4);
+        const minDim = Math.min(width, height);
+        const scale = Math.max(46, Math.min(92, minDim * 0.125));
+        const handSign = Math.random() < 0.5 ? 1 : -1;
+
+        let x, y, angle;
+        if (edgeChoice === 0) {
+          // Left edge reaching in
+          x = width * (0.1 + Math.random() * 0.22);
+          y = height * (0.2 + Math.random() * 0.6);
+          angle = (Math.random() - 0.5) * 0.9;
+        } else if (edgeChoice === 1) {
+          // Right edge reaching in
+          x = width * (0.68 + Math.random() * 0.22);
+          y = height * (0.2 + Math.random() * 0.6);
+          angle = Math.PI + (Math.random() - 0.5) * 0.9;
+        } else if (edgeChoice === 2) {
+          // Bottom edge rising upward
+          x = width * (0.2 + Math.random() * 0.6);
+          y = height * (0.72 + Math.random() * 0.18);
+          angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.8;
+        } else {
+          // Drifting from near the center outward
+          x = width * (0.32 + Math.random() * 0.36);
+          y = height * (0.32 + Math.random() * 0.36);
+          angle = Math.random() * Math.PI * 2;
+        }
+
+        stampGhostHand(x, y, angle, scale, 0.42, handSign);
+      }
+
+      // --- Field Advection, Smoke Curl & Fade Step ---
+      function stepField(dt) {
+        const decay = isDense ? 0.974 : 0.962;
+        const speed = dt * 16.5;
+
+        for (let r = 0; r < rows; r++) {
+          const rowOffset = r * cols;
+          const ny = r * 0.11;
+
+          for (let c = 0; c < cols; c++) {
+            const idx = rowOffset + c;
+            const d = densityField[idx];
+            if (d < 0.004) {
+              nextDensityField[idx] = 0;
+              vxField[idx] *= 0.85;
+              vyField[idx] *= 0.85;
+              continue;
+            }
+
+            // Smooth noise curl field so silhouettes drift and dissolve like smoke
+            const nx = c * 0.11;
+            const angle = valueNoise(nx + time * 0.25, ny - time * 0.18) * Math.PI * 4.0;
+            const curlX = Math.cos(angle) * 0.22;
+            const curlY = Math.sin(angle) * 0.22 - 0.12; // subtle upward smoky rise
+
+            const totalVx = (vxField[idx] * 0.55 + curlX) * speed;
+            const totalVy = (vyField[idx] * 0.55 + curlY) * speed;
+
+            // Backtrace sample with bilinear interpolation
+            let srcC = c - totalVx;
+            let srcR = r - totalVy;
+
+            if (srcC < 0) srcC = 0;
+            else if (srcC > cols - 1.001) srcC = cols - 1.001;
+            if (srcR < 0) srcR = 0;
+            else if (srcR > rows - 1.001) srcR = rows - 1.001;
+
+            const c0 = Math.floor(srcC);
+            const r0 = Math.floor(srcR);
+            const fc = srcC - c0;
+            const fr = srcR - r0;
+
+            const i00 = r0 * cols + c0;
+            const i10 = i00 + 1;
+            const i01 = i00 + cols;
+            const i11 = i01 + 1;
+
+            const top = densityField[i00] + (densityField[i10] - densityField[i00]) * fc;
+            const bot = densityField[i01] + (densityField[i11] - densityField[i01]) * fc;
+            const sampled = top + (bot - top) * fr;
+
+            nextDensityField[idx] = sampled * decay;
+            vxField[idx] *= 0.92;
+            vyField[idx] *= 0.92;
+          }
+        }
+
+        // Swap buffers
+        const tmp = densityField;
+        densityField = nextDensityField;
+        nextDensityField = tmp;
+      }
+
+      // --- Render Loop ---
+      function render(now) {
+        if (!lastFrameTime) lastFrameTime = now;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (isPlaying) {
+          time += dt;
+          stepField(dt);
+
+          // Spawn ambient ghostly hands drifting out of the darkness periodically
+          if (time >= nextAmbientTime) {
+            spawnAmbientHand();
+            const idleBoost = (time - lastMoveTime) > 2.5 ? 2.4 : 4.2;
+            nextAmbientTime = time + idleBoost + Math.random() * 2.2;
+          }
+        }
+
+        // Clear to deep moody charcoal (#111111)
+        ctx.fillStyle = BG_COLOR;
+        ctx.fillRect(0, 0, width, height);
+
+        let lastColorIdx = -1;
+
+        for (let r = 0; r < rows; r++) {
+          const y = r * cellH + cellH * 0.5;
+          const rowOffset = r * cols;
+
+          for (let c = 0; c < cols; c++) {
+            let val = densityField[rowOffset + c];
+            if (val <= 0.035) continue;
+
+            // Subtle organic flicker along smoky dissolving edges
+            if (val < 0.45) {
+              const flicker = valueNoise(c * 0.35 + time * 1.4, r * 0.35 - time * 1.1);
+              val *= 0.8 + flicker * 0.42;
+            }
+
+            if (val > 1) val = 1;
+            const shaped = Math.pow(val, isDense ? 0.92 : 1.08);
+            const charIdx = Math.min(RAMP_LEN - 1, Math.floor(shaped * RAMP_LEN));
+            if (charIdx === 0) continue;
+
+            const colorIdx = Math.min(COLOR_STEPS - 1, Math.floor(shaped * COLOR_STEPS));
+            if (colorIdx !== lastColorIdx) {
+              ctx.fillStyle = colorTable[colorIdx];
+              lastColorIdx = colorIdx;
+            }
+
+            const x = c * cellW + cellW * 0.5;
+            ctx.fillText(CHAR_RAMP[charIdx], x, y);
+          }
+        }
+
+        rafId = requestAnimationFrame(render);
+      }
+
+      // --- Pointer & Touch Interactions ---
+      function handleMove(clientX, clientY) {
+        if (!pointer.active) {
+          pointer.prevX = clientX;
+          pointer.prevY = clientY;
+          pointer.x = clientX;
+          pointer.y = clientY;
+          pointer.active = true;
+          lastSpawnX = clientX;
+          lastSpawnY = clientY;
+          return;
+        }
+
+        pointer.prevX = pointer.x;
+        pointer.prevY = pointer.y;
+        pointer.x = clientX;
+        pointer.y = clientY;
+        lastMoveTime = time;
+
+        const dx = clientX - lastSpawnX;
+        const dy = clientY - lastSpawnY;
+        const dist = Math.hypot(dx, dy);
+
+        // Leave a trail of ghostly hand silhouettes angled along the movement direction
+        if (dist > 34 || (dist > 14 && (time - lastSpawnDistTime) > 0.085)) {
+          const angle = Math.atan2(dy, dx);
+          const minDim = Math.min(width, height);
+          const scale = Math.max(36, Math.min(68, minDim * 0.085)) * (0.9 + Math.min(0.35, dist / 220));
+          const handSign = Math.random() < 0.5 ? 1 : -1;
+          stampGhostHand(clientX, clientY, angle, scale, 0.56, handSign);
+
+          lastSpawnX = clientX;
+          lastSpawnY = clientY;
+          lastSpawnDistTime = time;
+        }
+      }
+
+      function handleBloom(clientX, clientY) {
+        lastMoveTime = time;
+        const minDim = Math.min(width, height);
+        const scale = Math.max(64, Math.min(126, minDim * 0.16));
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+        const handSign = Math.random() < 0.5 ? 1 : -1;
+        stampGhostHand(clientX, clientY, angle, scale, 0.85, handSign);
+      }
+
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('mousemove', (e) => handleMove(e.clientX, e.clientY), { passive: true });
+      window.addEventListener('mouseleave', () => { pointer.active = false; });
+
+      window.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.controls')) return;
+        handleBloom(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('touchstart', (e) => {
+        if (e.target.closest('.controls')) return;
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          pointer.active = false;
+          handleMove(t.clientX, t.clientY);
+          handleBloom(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        pointer.active = false;
+      }, { passive: true });
+
+      // --- Controls ---
+      const togglePlayBtn = document.getElementById('togglePlay');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const clearBtn = document.getElementById('clearBtn');
+      const intensityBtn = document.getElementById('intensityBtn');
+      const intensityLabel = document.getElementById('intensityLabel');
+
+      togglePlayBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        iconPause.classList.toggle('hidden', !isPlaying);
+        iconPlay.classList.toggle('hidden', isPlaying);
+      });
+
+      clearBtn.addEventListener('click', () => {
+        densityField.fill(0);
+        nextDensityField.fill(0);
+        vxField.fill(0);
+        vyField.fill(0);
+      });
+
+      intensityBtn.addEventListener('click', () => {
+        isDense = !isDense;
+        intensityLabel.textContent = isDense ? 'Denso' : 'Suave';
+      });
+
+      // Boot on window load with one subtle emerging hand
+      window.addEventListener('load', () => {
+        resize();
+        spawnAmbientHand();
+        rafId = requestAnimationFrame(render);
+      });
+    })();
+  </script>
+</body>
+</html>
