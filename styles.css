@@ -956,7 +956,7 @@ button { font: inherit; }
 
 /* Fundo ASCII dinâmico nos porta-retratos vazios */
 .art-image--ascii {
-  position: relative;
+  padding: 0;
 }
 
 .art-ascii-bg {
@@ -965,7 +965,7 @@ button { font: inherit; }
   width: 100%;
   height: 100%;
   border: 0;
-  opacity: .5;
+  opacity: .88;
   pointer-events: none;
   z-index: 0;
 }
