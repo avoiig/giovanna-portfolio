@@ -930,3 +930,26 @@ button { font: inherit; }
     grid-template-columns: 1fr;
   }
 }
+
+/* Planta do museu com 6 salas */
+.floor-plan--6 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 8px;
+  min-height: 460px;
+}
+
+.floor-plan--6 .room {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  min-height: 180px;
+}
+
+@media (max-width: 768px) {
+  .floor-plan--6 {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    min-height: 480px;
+  }
+}
