@@ -27,9 +27,33 @@ const rooms = {
       { title: "Matéria afetiva", note: "Peças que conservam tempo, gesto e memória.", symbol: "✤", bg: "#345511", fg: "#f2f7fa" }
     ]
   },
-  curiosities: {
+  library: {
     index: "03",
-    title: "Interesses diversos",
+    title: "Biblioteca",
+    pieces: [
+      { title: "Shakespeare", note: "Tragédias, linguagem e personagens que atravessam séculos.", symbol: "S", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Goethe & Fausto", note: "A curiosidade que nunca se contenta com respostas fáceis.", symbol: "G", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Flores para Algernon", note: "Inteligência, memória e o que significa mudar.", symbol: "F", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "História", note: "Acontecimentos, contextos e pistas do passado.", symbol: "H", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Idiomas", note: "Português, Inglês, Mandarim, Espanhol, Coreano, Italiano e Francês.", symbol: "語", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Biblioteca comunitária", note: "Onde a vontade de procurar começou.", symbol: "B", bg: "#2f3337", fg: "#e6e8ea" }
+    ]
+  },
+  games: {
+    index: "05",
+    title: "Jogos & Cultura Geek",
+    pieces: [
+      { title: "FNAF", note: "Mistério, teorias e narrativa escondida nos detalhes.", symbol: "✦", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Jogos otome", note: "Histórias interativas, estética e caminhos alternativos.", symbol: "♡", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Anime", note: "Referências visuais e universos que abrem a imaginação.", symbol: "✧", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Teorias", note: "Ligando pontos improváveis só pela diversão de investigar.", symbol: "?", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Edição de vídeos", note: "Ritmo, corte e narrativa visual.", symbol: "▶", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Mundos misteriosos", note: "Jogos que convidam a observar antes de responder.", symbol: "◈", bg: "#2f3337", fg: "#e6e8ea" }
+    ]
+  },
+  curiosities: {
+    index: "06",
+    title: "Curiosidades",
     pieces: [
       { title: "Línguas", note: "Chinês, coreano e a curiosidade por outras formas de pensar.", symbol: "語", bg: "#315f7c", fg: "#f2f7fa" },
       { title: "Espaço", note: "Satélites, ciência e a vontade de olhar para além do óbvio.", symbol: "◉", bg: "#102f46", fg: "#c8dce8" },
@@ -61,7 +85,9 @@ const roomKeys = Object.keys(rooms);
 const roomFrames = {
   music: ["blue-gold", "burgundy", "oval-burgundy", "black-oval", "brown-rectangular", "green-small"],
   craft: ["gold", "oval-burgundy", "burgundy", "bronze-oval", "green-small", "brown-rectangular"],
+  library: ["brown-rectangular", "burgundy", "blue-gold", "gold", "oval-burgundy", "green-small"],
   curiosities: ["burgundy", "blue-gold", "gold", "brown-oval", "black-oval", "green-small"],
+  games: ["black-oval", "oval-burgundy", "green-small", "blue-gold", "bronze-oval", "burgundy"],
   photo: ["oval-burgundy", "gold", "blue-gold", "green-small", "bronze-oval", "brown-rectangular"]
 };
 let activeRoom = 0;
