@@ -534,6 +534,24 @@ document.querySelector("#year").textContent = new Date().getFullYear();
 // Gaveta de fichário — dados dos projetos
 const fdFiles = [
   {
+    id: '91',
+    name: 'avoiig ascii studio',
+    lane: 1,
+    title: 'Avoiig ASCII Studio',
+    description: 'Conversor minimalista de imagens e desenhos livres para arte ASCII interativa.',
+    link: 'https://github.com/avoiig/avoiig-ascii-studio',
+    linkLabel: 'GitHub ↗'
+  },
+  {
+    id: '92',
+    name: 'avoiig fineline atelier',
+    lane: 2,
+    title: 'Avoiig Fineline Atelier',
+    description: 'Conversor web de ilustrações e fotos em risco de bordado (SVG/PDF) com estética neumórfica romântica.',
+    link: 'https://github.com/avoiig/avoiig-fineline-atelier',
+    linkLabel: 'GitHub ↗'
+  },
+  {
     id: '93',
     name: 'ai usage tracker',
     lane: 1,
