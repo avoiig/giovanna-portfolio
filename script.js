@@ -598,13 +598,21 @@ function fdBuild() {
     tab.style.marginLeft = (x / 10) + "%";
     tab.style.width = (FD_TAB_W / 10) + "%";
 
+let fdHoverTimer = null;
+
+function fdScheduleHover(nextIndex) {
+  if (fdHoverTimer) clearTimeout(fdHoverTimer);
+  fdHoverTimer = setTimeout(() => {
+    fdHovered = nextIndex;
+    fdRender();
+  }, nextIndex === null ? 60 : 45);
+}
+
     folder.addEventListener("mouseenter", () => {
-      fdHovered = index;
-      fdRender();
+      fdScheduleHover(index);
     });
     folder.addEventListener("mouseleave", () => {
-      if (fdHovered === index) fdHovered = null;
-      fdRender();
+      if (fdHovered === index) fdScheduleHover(null);
     });
     tab.addEventListener("click", (e) => {
       e.stopPropagation();
