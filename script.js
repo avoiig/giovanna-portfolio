@@ -527,10 +527,10 @@ const fdFiles = [
 ];
 
 const fdDescriptions = [
-  'Pequenas descobertas que merecem uma segunda olhada.',
-  'Uma coleção de ideias, referências e outras curiosidades.',
-  'Fragmentos do cotidiano. Guardados para mais tarde.',
-  'Nada muito secreto. Só um jeito diferente de ver as coisas.',
+  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+  'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+  'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
+  'Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
 ];
 
 const fdStack = document.getElementById("fileDrawerStack");
@@ -574,20 +574,19 @@ function fdBuild() {
         <path class="fd-main-path" d="${path}" fill="#dededc" stroke="#20201e" stroke-width="1.35" vector-effect="non-scaling-stroke"/>
         ${file.category ? `<path d="${fdFolderPath(x, true)}" fill="#171715"/>` : ''}
       </svg>
-      <button class="fd-tab" type="button" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.id}, ${file.name}" aria-expanded="false">
-        <span>${file.id}</span>
-        <span class="fd-tab-name">${file.name}</span>
+      <button class="fd-tab" type="button" aria-label="${file.category ? 'Divisória' : 'Abrir pasta'} ${file.name}" aria-expanded="false">
+        <span class="fd-tab-name">${file.category ? file.id : file.name}</span>
       </button>
       <div class="fd-expand">
         <div class="fd-expand-main">
-          <p class="fd-expand-kicker">${file.category ? 'Índice alfabético' : `Arquivo Nº ${file.id}`} / coleção pessoal</p>
-          <p class="fd-expand-title">${file.category ? `Tudo começa com ${file.id}.` : (file.title || file.name)}</p>
+          <p class="fd-expand-kicker">${file.category ? 'Índice' : 'Arquivo'} / coleção pessoal</p>
+          <p class="fd-expand-title">${file.category ? `Coleção ${file.id}` : (file.title || file.name)}</p>
           <p class="fd-expand-desc">${file.category ? 'Ideias organizadas, mais ou menos.' : (file.description || fdDescriptions[index % fdDescriptions.length])}</p>
         </div>
         <div class="fd-expand-note">
           ${file.link
-            ? `<a href="${file.link}" target="_blank" rel="noopener noreferrer" class="fd-expand-note-letter" aria-label="${file.linkLabel || 'Abrir link'}" style="text-decoration:none;color:inherit;">↗</a><span class="fd-expand-note-label">${file.linkLabel || `nota ${file.id}`}</span>`
-            : `<span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span><span class="fd-expand-note-label">nota ${file.id}</span>`
+            ? `<a href="${file.link}" target="_blank" rel="noopener noreferrer" class="fd-expand-note-letter" aria-label="${file.linkLabel || 'Abrir link'}" style="text-decoration:none;color:inherit;">↗</a><span class="fd-expand-note-label">${file.linkLabel || 'abrir'}</span>`
+            : `<span class="fd-expand-note-letter">${file.category ? file.id : '↗'}</span><span class="fd-expand-note-label">em breve</span>`
           }
         </div>
       </div>
