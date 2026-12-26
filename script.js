@@ -43,12 +43,12 @@ const rooms = {
     index: "04",
     title: "Fotografia",
     pieces: [
-      { title: "Luz de cidade", note: "Arquitetura, sombras e encontros pelo caminho.", symbol: "□", bg: "#102f46", fg: "#f2f7fa" },
-      { title: "Instantes", note: "Os detalhes que quase passam despercebidos.", symbol: "◐", bg: "#263f52", fg: "#c8dce8" },
-      { title: "Arquivo afetivo", note: "Lugares e pessoas que fizeram um momento permanecer.", symbol: "⌑", bg: "#6f98b3", fg: "#102f46" },
-      { title: "Contraluz", note: "Silhuetas e sombras quando a luz vira personagem.", symbol: "◒", bg: "#74070d", fg: "#f3c8c4" },
-      { title: "Pelo caminho", note: "Pequenos recortes de cidades, viagens e dias comuns.", symbol: "⌖", bg: "#345511", fg: "#f0f7ee" },
-      { title: "Retratos", note: "Presenças, gestos e tudo que um rosto consegue contar.", symbol: "○", bg: "#002642", fg: "#ffd9b4" }
+      { title: "Meu primeiro show", note: "Noite inesquecível e música alta.", image: "assets/photo/primeiro-show.jpg", symbol: "□", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Show", note: "Luzes, energia e instantes que ficam.", image: "assets/photo/show.jpg", symbol: "◐", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Nós dois", note: "Momentos favoritos fora da rotina.", image: "assets/photo/eu-e-namorado.jpg", symbol: "⌑", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Amigas", note: "Quem faz qualquer fase ficar mais leve.", image: "assets/photo/amigas.jpg", symbol: "◒", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Sirius Workday", note: "Bastidores de projetos e tecnologia aeroespacial.", image: "assets/photo/sirius-workday.jpg", symbol: "⌖", bg: "#2f3337", fg: "#e6e8ea" },
+      { title: "Semana das Engenharias", note: "Trocas, palestras e curiosidade na UFABC.", image: "assets/photo/semana-engenharias.jpg", symbol: "○", bg: "#2f3337", fg: "#e6e8ea" }
     ]
   }
 };
@@ -232,8 +232,11 @@ function openRoom(key) {
       return `
       <figure class="artwork artwork--${frame}">
         <div class="art-frame">
-          <div class="art-image" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
-            <span class="art-symbol" aria-hidden="true">${piece.symbol}</span>
+          <div class="art-image${piece.image ? " art-image--photo" : ""}" style="--art-bg:${piece.bg};--art-fg:${piece.fg}">
+            ${piece.image
+              ? `<img src="${piece.image}" alt="${piece.title}" loading="lazy" />`
+              : `<span class="art-symbol" aria-hidden="true">${piece.symbol}</span>`
+            }
           </div>
           <img class="frame-image" src="assets/frames/frame-${frame}.png" alt="" aria-hidden="true">
         </div>
