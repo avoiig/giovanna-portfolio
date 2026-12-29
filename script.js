@@ -531,49 +531,44 @@ window.addEventListener("scroll", () => {
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
-// Gaveta de fichário — dados dos projetos
+// Gaveta de fichário — apenas projetos reais do GitHub
 const fdFiles = [
   {
-    id: '91',
+    id: '01',
     name: 'avoiig ascii studio',
-    lane: 1,
+    lane: 0,
     title: 'Avoiig ASCII Studio',
     description: 'Conversor minimalista de imagens e desenhos livres para arte ASCII interativa.',
     link: 'https://github.com/avoiig/avoiig-ascii-studio',
     linkLabel: 'GitHub ↗'
   },
   {
-    id: '92',
+    id: '02',
     name: 'avoiig fineline atelier',
-    lane: 2,
+    lane: 1,
     title: 'Avoiig Fineline Atelier',
     description: 'Conversor web de ilustrações e fotos em risco de bordado (SVG/PDF) com estética neumórfica romântica.',
     link: 'https://github.com/avoiig/avoiig-fineline-atelier',
     linkLabel: 'GitHub ↗'
   },
   {
-    id: '93',
+    id: '03',
+    name: 'avoiig vibe dossier',
+    lane: 2,
+    title: 'Dossiê de Vibe & Viés',
+    description: 'Comparador forense de manchetes que analisa temperatura emocional, sentimento e divergência de enquadramento entre fontes.',
+    link: 'https://github.com/avoiig/avoiig-vibe-dossier',
+    linkLabel: 'GitHub ↗'
+  },
+  {
+    id: '04',
     name: 'ai usage tracker',
     lane: 1,
     title: 'AI Usage Tracker',
     description: 'Registra o consumo de ferramentas de IA (Devin, GitHub Copilot e Amazon Bedrock) por pessoa desenvolvedora e exibe o resumo mensal. API em Go, DynamoDB/LocalStack, Angular, testes unitários e integrados, e OpenAPI.',
     link: 'https://github.com/avoiig/ai-usage-tracker',
     linkLabel: 'GitHub ↗'
-  },
-  { id: '94', name: 'agentes de ia', lane: 1 },
-  { id: '95', name: 'automação', lane: 2 },
-  { id: 'O', name: '002', lane: 0, category: true },
-  { id: '96', name: 'chatbot sirius', lane: 1 },
-  { id: '97', name: 'currículo', lane: 2 },
-  { id: '98', name: 'dados abertos', lane: 1 },
-  { id: '99', name: 'data analyst', lane: 2 },
-  { id: '100', name: 'etl pipeline', lane: 1 },
-  { id: '101', name: 'fraude detection', lane: 2 },
-  { id: '102', name: 'itau / aml', lane: 1 },
-  { id: '103', name: 'perfil profissional', lane: 2 },
-  { id: '104', name: 'produto de qualidade', lane: 1 },
-  { id: '105', name: 'visualização', lane: 2 },
-  { id: 'P', name: '010', lane: 0, category: true },
+  }
 ];
 
 const fdDescriptions = [
